@@ -301,8 +301,13 @@ class ApifyBackend:
         return items
 
     def scrapear(self, plataforma: str, cuentas: list[dict], desde: datetime, maximo: int) -> list[dict]:
-        if plataforma == "x":
-            # una corrida por cuenta (con varias juntas el actor reparte mal el cupo), en paralelo
+        recientes = (datetime.now(timezone.utc) - desde) < timedelta(days=3)
+        if plataforma == "x" and recientes:
+            # revision diaria: una sola corrida (el actor cobra un minimo por corrida); con el filtro
+            # de fecha cada cuenta trae pocos tweets y ninguna se queda sin cupo
+            items = self._correr_actor(self.actores["x"], self._entrada("x", cuentas, desde, maximo))
+        elif plataforma == "x":
+            # cargas largas: una corrida por cuenta (con varias juntas el actor reparte mal el cupo)
             def una(c):
                 try:
                     return self._correr_actor(self.actores["x"], self._entrada("x", [c], desde, maximo))

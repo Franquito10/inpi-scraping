@@ -32,7 +32,9 @@ analisis:
     modelo: "claude-sonnet-5-5"
 
 bot:
-  horarios_scraping: ["09:00", "13:00", "17:00", "20:30"]   # hora de Tucuman; cada corrida paga solo lo nuevo
+  # Apify cobra ~0,19 USD por revision aunque no haya novedades (cada cuenta revisada se cobra).
+  # En Vercel el horario real esta en app/vercel.json (una vez por dia, 20:00 de Tucuman).
+  horarios_scraping: ["20:00"]
   resumen_diario_hora: "21:00"
   max_publicaciones_por_aviso: 15
 

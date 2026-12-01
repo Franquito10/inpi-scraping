@@ -156,7 +156,8 @@ def test_recolectar_asigna_y_deduplica(cfg, db, monkeypatch):
     assert por_red["x"]["nombre"] == "Beto Ejemplo"          # usuario con otra capitalizacion
     assert por_red["facebook"]["nombre"] == "Ana Prueba"      # perfil profile.php?id=
     assert "Labor legislativa" in por_red["facebook"]["temas"]
-    assert sorted(e["twitterHandles"][0] for e in sesion.todas["apidojo/tweet-scraper"]) == ["AnaPrueba", "betoej"]
+    # carga inicial: una corrida por cuenta; revision diaria: una sola corrida con todas
+    assert sorted(h for e in sesion.todas["apidojo/tweet-scraper"] for h in e["twitterHandles"]) == ["AnaPrueba", "betoej"]
     # segunda corrida: nada nuevo, metricas actualizadas
     IG2 = dict(IG, likesCount=500)
     sesion.items["apify/instagram-scraper"] = [IG2]
@@ -239,13 +240,15 @@ def test_corridas_incrementales_y_tope_por_corrida(cfg, db, monkeypatch):
     ig = sesion.entradas["apify/instagram-scraper"]["onlyPostsNewerThan"]
     assert ig[:10] == (AHORA - timedelta(days=cfg["scraping"]["dias_iniciales"])).strftime("%Y-%m-%d")
     assert sesion.params["apify/instagram-scraper"] == {"maxTotalChargeUsd": 1.0}
+    sesion.todas.clear()
     recolectar(cfg, db, backend=backend)                      # segunda: solo lo nuevo (~2 h de margen)
+    assert [e["twitterHandles"] for e in sesion.todas["apidojo/tweet-scraper"]] == [["AnaPrueba", "betoej"]]
     assert sesion.entradas["apify/facebook-posts-scraper"]["onlyPostsNewerThan"] in ("2 hours", "3 hours")
     ig2 = datetime.fromisoformat(sesion.entradas["apify/instagram-scraper"]["onlyPostsNewerThan"].replace("Z", "+00:00"))
     assert timedelta(hours=1) < AHORA - ig2 < timedelta(hours=3)
     assert sesion.entradas["apidojo/tweet-scraper"]["tweetLanguage"] == "es"
-    # gasto propio: 5 corridas (FB, X x2, IG, TikTok) x 0,05 USD por cada recoleccion
-    assert db.get_estado("apify_uso") == "0.5000/6.00"
+    # gasto propio: carga inicial 5 corridas (FB, X x2, IG, TikTok) + revision diaria 4 (X en una) = 9 x 0,05
+    assert db.get_estado("apify_uso") == "0.4500/6.00"
 
 
 def test_presupuesto_agotado_frena(cfg, db):
