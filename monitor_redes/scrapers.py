@@ -164,6 +164,9 @@ def norm_x(item: dict) -> dict | None:
     else:
         tipo = "tweet"
     usuario = _get(item, "author.userName", "author.screen_name", "user.screen_name", defecto="")
+    if tipo == "retweet":
+        # las metricas de un retweet son las del tweet original (de otra persona): no se cuentan
+        item = dict(item, likeCount=0, replyCount=0, retweetCount=0, quoteCount=0, viewCount=0)
     return _pub("x", item,
                 post_id=pid,
                 usuario=usuario,

@@ -123,6 +123,10 @@ def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: 
             desde = max(desde, inicio - timedelta(days=sc.get("dias_iniciales", 7)))
         else:
             desde = inicio - timedelta(days=dias or sc.get("dias_iniciales", 7))
+            if not solo_persona:
+                previo = db.get_estado("cobertura_desde")
+                if not previo or desde.isoformat() < previo:
+                    db.set_estado("cobertura_desde", desde.isoformat())
         corte = desde - timedelta(days=1)
         log.info("%s: %d cuentas, desde %s", NOMBRE_RED[red], len(cuentas), desde.strftime("%d/%m %H:%M UTC"))
         try:

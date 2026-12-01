@@ -294,3 +294,8 @@ def test_tope_propio_con_cuenta_compartida(cfg, db):
     db.set_estado("gasto:" + datetime.now(timezone.utc).strftime("%Y-%m"), "6.01")
     with pytest.raises(SinPresupuesto, match="Este monitor"):
         recolectar(cfg, db, backend=backend)
+
+
+def test_retweet_no_suma_metricas_ajenas():
+    rt = norm_x(dict(TW, isRetweet=True, likeCount=90000, viewCount=10**6, text="RT @JMilei: algo"))
+    assert rt["tipo"] == "retweet" and rt["likes"] == 0 and rt["vistas"] == 0

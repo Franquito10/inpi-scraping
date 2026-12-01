@@ -7,202 +7,319 @@
 <style>
 :root {
   color-scheme: light;
-  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
-  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.05);
-  --accent: #257de0; --critical: #dc3c3d; --good: #006c10;
+  --page: #f4f5f7; --surface: #ffffff; --surface-2: #f9f9fa; --ink: #191919; --ink-2: #666666; --ink-3: #8a8a8a;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.09); --wash: rgba(11,11,11,0.045); --wash-2: rgba(11,11,11,0.08);
+  --accent: #2370cd; --accent-soft: rgba(37,125,224,0.10); --up: #006c10; --down: #c4302b; --critical: #dc3c3d;
   --s-facebook: #257de0; --s-x: #f47230; --s-instagram: #00b894; --s-tiktok: #f2a600;
-  --q1: #cce3fd; --q2: #9dc8f7; --q3: #6aabf1; --q4: #338ced; --q5: #2370cd; --q6: #0f4a96;
+  --q0: #eef3f9; --q1: #cce3fd; --q2: #9dc8f7; --q3: #6aabf1; --q4: #338ced; --q5: #2370cd; --q6: #0f4a96;
+  --hero-1: #0f4a96; --hero-2: #2370cd; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
-    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.06);
-    --accent: #338ced; --critical: #eb6263; --good: #53c556;
+    --page: #0b0b0b; --surface: #171717; --surface-2: #1d1d1d; --ink: #efefef; --ink-2: #a3a3a3; --ink-3: #7c7c7c;
+    --grid: #2c2c2c; --axis: #474747; --ring: rgba(255,255,255,0.09); --wash: rgba(255,255,255,0.05); --wash-2: rgba(255,255,255,0.09);
+    --accent: #519ced; --accent-soft: rgba(81,156,237,0.14); --up: #53c556; --down: #eb6263; --critical: #eb6263;
     --s-facebook: #338ced; --s-x: #e76624; --s-instagram: #00a888; --s-tiktok: #d28e05;
-    --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #b6d5f8;
+    --q0: #1c2633; --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #b6d5f8;
+    --hero-1: #0e2c55; --hero-2: #17487f; --shadow: none;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
-  --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.06);
-  --accent: #338ced; --critical: #eb6263; --good: #53c556;
+  --page: #0b0b0b; --surface: #171717; --surface-2: #1d1d1d; --ink: #efefef; --ink-2: #a3a3a3; --ink-3: #7c7c7c;
+  --grid: #2c2c2c; --axis: #474747; --ring: rgba(255,255,255,0.09); --wash: rgba(255,255,255,0.05); --wash-2: rgba(255,255,255,0.09);
+  --accent: #519ced; --accent-soft: rgba(81,156,237,0.14); --up: #53c556; --down: #eb6263; --critical: #eb6263;
   --s-facebook: #338ced; --s-x: #e76624; --s-instagram: #00a888; --s-tiktok: #d28e05;
-  --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #b6d5f8;
+  --q0: #1c2633; --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #b6d5f8;
+  --hero-1: #0e2c55; --hero-2: #17487f; --shadow: none;
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--page); color: var(--ink);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); }
-header { padding: 20px 24px 8px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
-header h1 { margin: 0; font-size: 22px; }
-header .meta { color: var(--ink-2); font-size: 13px; }
-main { padding: 0 24px 40px; max-width: 1400px; margin: 0 auto; }
-.filtros { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 10px 0;
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid var(--grid); }
-.filtros select, .filtros input[type=search] { font: inherit; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; min-height: 34px; }
+button { font: inherit; color: inherit; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+
+/* ---------- hero ---------- */
+.hero { background: linear-gradient(135deg, var(--hero-1), var(--hero-2)); color: #fff; padding: 22px 0 64px; }
+.hero .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+.hero h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+.hero .sub { opacity: .82; font-size: 13px; margin-top: 4px; }
+.hero .acciones { display: flex; gap: 8px; align-items: center; }
+.btn-ghost { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.btn-ghost:hover { background: rgba(255,255,255,.2); }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; opacity: .9; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #5fe07a; box-shadow: 0 0 0 3px rgba(95,224,122,.25); }
+
+/* ---------- filtros ---------- */
+.filtros { position: sticky; top: 0; z-index: 10; margin-top: -44px; }
+.filtros .barra { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; box-shadow: var(--shadow);
+  padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filtros select, .filtros input[type=search] { font: inherit; color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; min-height: 36px; }
 .filtros input[type=search] { flex: 1 1 200px; }
-.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; background: var(--surface); }
-.seg button, .chip-red { font: inherit; color: var(--ink); background: none; border: 0; padding: 6px 12px; cursor: pointer; min-height: 34px; }
-.seg button[aria-pressed=true] { background: var(--wash); font-weight: 600; }
-.chip-red { border: 1px solid var(--ring); border-radius: 999px; background: var(--surface); display: inline-flex; gap: 6px; align-items: center; }
-.chip-red[aria-pressed=false] { opacity: .45; }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--ring); border-radius: 9px; padding: 2px; }
+.seg button { background: none; border: 0; padding: 5px 12px; border-radius: 7px; cursor: pointer; min-height: 30px; color: var(--ink-2); }
+.seg button[aria-pressed=true] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.chip-red { border: 1px solid var(--ring); border-radius: 999px; background: var(--surface-2); display: inline-flex; gap: 6px; align-items: center; padding: 5px 11px; cursor: pointer; min-height: 34px; }
+.chip-red[aria-pressed=false] { opacity: .4; }
+.activos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.activos:empty { display: none; }
+.pill { display: inline-flex; gap: 6px; align-items: center; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; font-weight: 600; }
+.pill button { border: 0; background: none; color: inherit; cursor: pointer; width: 20px; height: 20px; border-radius: 50%; }
+.pill button:hover { background: var(--wash-2); }
 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
-button.limpiar { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0; }
-.kpi, .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; }
-.kpi { padding: 14px 16px; }
-.kpi .v { font-size: 28px; font-weight: 650; }
-.kpi .l { color: var(--ink-2); font-size: 13px; }
-.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
-.card { padding: 16px; min-width: 0; }
-.card h2 { margin: 0 0 2px; font-size: 15px; }
-.card .sub { color: var(--ink-2); font-size: 12px; margin: 0 0 12px; }
-.c6 { grid-column: span 6; } .c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
-@media (max-width: 980px) { .c6, .c4, .c8 { grid-column: span 12; } }
-@media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } }
-.leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); font-size: 12px; margin-bottom: 10px; }
+.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 6px 8px; }
+
+/* ---------- secciones ---------- */
+main { padding: 18px 0 48px; }
+.titulo-seccion { display: flex; align-items: baseline; gap: 10px; margin: 26px 2px 10px; }
+.titulo-seccion h2 { margin: 0; font-size: 17px; }
+.titulo-seccion span { color: var(--ink-2); font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 18px; min-width: 0; box-shadow: var(--shadow); }
+.card h3 { margin: 0; font-size: 15px; }
+.card .sub { color: var(--ink-2); font-size: 12.5px; margin: 2px 0 14px; }
+.c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+@media (max-width: 1100px) { .c3 { grid-column: span 6; } .c4, .c5, .c7 { grid-column: span 12; } .c6, .c8 { grid-column: span 12; } }
+@media (max-width: 640px) { .wrap { padding: 0 16px; } .c3 { grid-column: span 12; } .hero h1 { font-size: 21px; } .card { padding: 14px; } }
+
+/* ---------- insights ---------- */
+.insight { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; transition: transform .12s, border-color .12s; }
+.insight:hover { transform: translateY(-1px); border-color: var(--accent); }
+.insight .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); display: grid; place-items: center; font-size: 20px; flex: none; }
+.insight .k { font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.insight .v { font-size: 16px; font-weight: 650; margin: 2px 0; }
+.insight .d { font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- kpis ---------- */
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi .l { color: var(--ink-2); font-size: 12.5px; }
+.kpi .v { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0; }
+.delta { font-size: 12px; font-weight: 600; display: inline-flex; gap: 3px; align-items: center; }
+.delta.up { color: var(--up); } .delta.down { color: var(--down); } .delta.eq { color: var(--ink-3); }
+
+/* ---------- graficos ---------- */
+.leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); font-size: 12px; margin: -4px 0 12px; }
 .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
-.hbar { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 44px; gap: 8px; align-items: center;
-  padding: 3px 4px; border-radius: 6px; cursor: pointer; }
-.hbar:hover, .hbar:focus-visible { background: var(--wash); outline: none; }
-.hbar .n { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
-.hbar .n small { color: var(--ink-2); }
-.hbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12px; }
-.track { display: flex; gap: 2px; height: 14px; }
-.track i { display: block; height: 100%; border-radius: 0; min-width: 2px; }
-.track i:first-child { border-radius: 4px 0 0 4px; } .track i:last-child { border-radius: 0 4px 4px 0; }
-.track i:only-child { border-radius: 4px; }
-.cols { display: flex; align-items: flex-end; gap: 2px; height: 160px; border-bottom: 1px solid var(--axis); position: relative; }
-.cols .col { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; cursor: default; }
+.hbar { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 52px; gap: 10px; align-items: center; padding: 4px 6px; border-radius: 8px; cursor: pointer; }
+.hbar:hover, .hbar:focus-visible, .hbar.sel { background: var(--wash); outline: none; }
+.hbar .n { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hbar .n b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.hbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12.5px; }
+.track { display: flex; gap: 2px; height: 16px; transition: width .3s; }
+.track i { display: block; height: 100%; min-width: 2px; }
+.track i:first-child { border-radius: 4px 0 0 4px; } .track i:last-child { border-radius: 0 4px 4px 0; } .track i:only-child { border-radius: 4px; }
+.av { width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; flex: none; letter-spacing: .02em; }
+.av.lg { width: 52px; height: 52px; font-size: 18px; }
+.cols { display: flex; align-items: flex-end; gap: 3px; height: 180px; border-bottom: 1px solid var(--axis); position: relative; }
+.cols .col { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; border-radius: 4px 4px 0 0; }
 .cols .col:hover { background: var(--wash); }
 .cols .col i { display: block; width: 100%; }
 .cols .col i:last-child { border-radius: 4px 4px 0 0; }
-.ejex { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 11px; margin-top: 4px; }
-.gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); pointer-events: none; }
-.gridline span { position: absolute; right: 0; top: -14px; font-size: 11px; color: var(--ink-2); }
-.heat { display: grid; grid-template-columns: 30px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: 11px; color: var(--ink-2); }
-.heat .cell { aspect-ratio: 1; border-radius: 3px; background: var(--wash); min-width: 0; }
-.heat .hh { overflow: visible; white-space: nowrap; }
-.tabla { overflow-x: auto; }
+.cols.mini { height: 70px; gap: 2px; }
+.ejex { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 11px; margin-top: 5px; }
+.gridline { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--grid); pointer-events: none; }
+.gridline span { position: absolute; right: 0; top: -15px; font-size: 11px; color: var(--ink-3); }
+.heat { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 3px; font-size: 11px; color: var(--ink-3); }
+.heat .cell { aspect-ratio: 1; border-radius: 4px; min-width: 0; }
 .heat .lbl { display: flex; align-items: center; }
-.heat .hh { text-align: center; }
-.escala { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--ink-2); font-size: 11px; }
-.escala i { width: 18px; height: 10px; border-radius: 2px; display: inline-block; }
+.heat .hh { text-align: center; white-space: nowrap; }
+.escala { display: flex; align-items: center; gap: 4px; margin-top: 10px; color: var(--ink-3); font-size: 11px; }
+.escala i { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
+.matriz-wrap { overflow-x: auto; }
+.matriz { display: grid; gap: 3px; font-size: 12px; min-width: 640px; }
+.matriz .mh { color: var(--ink-2); font-size: 11.5px; text-align: center; padding: 0 2px 6px; display: flex; align-items: flex-end; justify-content: center; line-height: 1.2; cursor: pointer; }
+.matriz .mh:hover { color: var(--accent); }
+.matriz .mp { display: flex; align-items: center; gap: 8px; padding-right: 8px; cursor: pointer; min-width: 0; }
+.matriz .mp b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.matriz .mp:hover b { color: var(--accent); }
+.matriz .mc { border-radius: 6px; min-height: 30px; display: grid; place-items: center; font-variant-numeric: tabular-nums; font-size: 12px; cursor: pointer; }
+.matriz .mc:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.tag { border: 1px solid var(--ring); border-radius: 999px; padding: 2px 10px; font-size: 12px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: 12px; }
-.tag b { font-weight: 600; margin-left: 4px; color: var(--ink-2); }
-.personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.persona h3 { margin: 0; font-size: 15px; }
-.persona .cargo { color: var(--ink-2); font-size: 12px; }
-.persona p { margin: 8px 0; white-space: pre-line; }
-.persona .cuentas { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
-.persona .cuentas a { display: inline-flex; gap: 5px; align-items: center; text-decoration: none; color: var(--ink);
-  border: 1px solid var(--ring); border-radius: 999px; padding: 2px 8px; }
-.persona .cuentas a.err { border-color: var(--critical); }
-.persona .stats { color: var(--ink-2); font-size: 12px; }
-.badge { font-size: 11px; color: var(--ink-2); border: 1px solid var(--ring); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
-.feed { display: flex; flex-direction: column; gap: 10px; }
-.post { border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
-.post .cab { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; }
-.post .cab .quien { font-weight: 600; }
-.post .cab .cuando { color: var(--ink-2); }
-.post .txt { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; }
-.post .pie { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); font-size: 12px; align-items: center; }
-.post .pie .t { border-radius: 4px; padding: 0 6px; background: var(--wash); color: var(--ink); }
-mark { background: color-mix(in srgb, var(--s-tiktok) 35%, transparent); color: inherit; }
-.mas { margin: 12px auto 0; display: block; font: inherit; padding: 8px 18px; border-radius: 8px;
-  border: 1px solid var(--ring); background: var(--surface); color: var(--ink); cursor: pointer; }
-.vacio { color: var(--ink-2); padding: 12px 0; }
-table { border-collapse: collapse; width: 100%; font-size: 12px; }
-th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+.tag { border: 1px solid var(--ring); border-radius: 999px; padding: 4px 11px; background: var(--surface-2); color: var(--ink); cursor: pointer; font-size: 12.5px; }
+.tag:hover { border-color: var(--accent); color: var(--accent); }
+.tag b { font-weight: 600; margin-left: 5px; color: var(--ink-3); }
+
+/* ---------- publicaciones ---------- */
+.posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.post { border: 1px solid var(--ring); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.post .cab { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.post .cab .quien { font-weight: 600; cursor: pointer; }
+.post .cab .quien:hover { color: var(--accent); }
+.post .cab .meta { color: var(--ink-3); font-size: 12px; }
+.post .red { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.post .txt { white-space: pre-line; overflow-wrap: anywhere; font-size: 13.5px; }
+.post .txt.corto { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.post .metr { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.post .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+.post .chips button, .post .chips span { font-size: 11.5px; border-radius: 6px; padding: 1px 7px; border: 0; background: var(--wash); color: var(--ink-2); cursor: pointer; }
+.post .chips span { cursor: default; background: none; border: 1px solid var(--ring); }
+.post .chips button:hover { color: var(--accent); }
+.post.top { border-color: color-mix(in srgb, var(--accent) 40%, var(--ring)); }
+.rank { font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 1px 7px; }
+mark { background: color-mix(in srgb, var(--s-tiktok) 40%, transparent); color: inherit; border-radius: 2px; }
+.mas { margin: 14px auto 0; display: block; padding: 8px 20px; border-radius: 9px; border: 1px solid var(--ring); background: var(--surface); cursor: pointer; }
+.mas:hover { border-color: var(--accent); }
+.vacio { color: var(--ink-3); padding: 14px 0; text-align: center; }
+
+/* ---------- personas ---------- */
+.personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.pcard { cursor: pointer; display: flex; flex-direction: column; gap: 10px; transition: transform .12s, border-color .12s; }
+.pcard:hover { transform: translateY(-2px); border-color: var(--accent); }
+.pcard .top { display: flex; gap: 12px; align-items: center; }
+.pcard h4 { margin: 0; font-size: 15px; }
+.pcard .cargo { color: var(--ink-2); font-size: 12px; }
+.pcard .nums { display: flex; gap: 16px; font-size: 12px; color: var(--ink-2); }
+.pcard .nums b { display: block; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pcard .res { font-size: 12.5px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.callado { opacity: .62; }
+.estado-red { display: flex; gap: 6px; flex-wrap: wrap; }
+.estado-red span { display: inline-flex; gap: 4px; align-items: center; font-size: 11.5px; color: var(--ink-2); border: 1px solid var(--ring); border-radius: 999px; padding: 1px 8px; }
+.estado-red span.err { border-color: var(--critical); color: var(--critical); }
+.badge { font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; }
+
+/* ---------- modal ---------- */
+dialog { border: 0; padding: 0; background: transparent; max-width: min(980px, calc(100vw - 24px)); width: 100%; max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(0,0,0,.45); backdrop-filter: blur(2px); }
+.modal { background: var(--page); border-radius: 18px; overflow: hidden; color: var(--ink); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.modal .mcab { background: linear-gradient(135deg, var(--hero-1), var(--hero-2)); color: #fff; padding: 20px 22px; display: flex; gap: 14px; align-items: center; }
+.modal .mcab .av { background: rgba(255,255,255,.18); color: #fff; }
+.modal .mcab h3 { margin: 0; font-size: 20px; }
+.modal .mcab .cargo { opacity: .85; font-size: 13px; }
+.modal .mcab .cerrar { margin-left: auto; align-self: flex-start; }
+.modal .mcab .links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.modal .mcab .links a { color: #fff; text-decoration: none; font-size: 12px; background: rgba(255,255,255,.14); border-radius: 999px; padding: 2px 10px; display: inline-flex; gap: 5px; align-items: center; }
+.modal .mcab .links a.err { background: rgba(235,98,99,.35); }
+.modal .mcuerpo { padding: 18px 22px 24px; overflow-y: auto; display: grid; gap: 14px; grid-template-columns: repeat(12, 1fr); }
+.modal .resumen { white-space: pre-line; font-size: 14px; }
+.stat { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px; }
+.stat .l { font-size: 12px; color: var(--ink-2); } .stat .v { font-size: 22px; font-weight: 700; }
+
+#tip { position: fixed; pointer-events: none; z-index: 50; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 10px; padding: 9px 11px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-width: 300px; display: none; }
+#tip .r { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+#tip .t { font-weight: 600; margin-bottom: 4px; }
+.aviso { background: var(--surface); border: 1px solid var(--ring); border-left: 3px solid var(--critical); border-radius: 10px; padding: 9px 12px; margin-top: 12px; font-size: 13px; }
+details summary { cursor: pointer; color: var(--accent); font-size: 12.5px; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--grid); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-details summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 10px; }
-#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--ink);
-  border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; font-size: 12px;
-  box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 280px; display: none; }
-#tip .r { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.tema-btn { font: inherit; background: none; border: 0; color: var(--ink-2); cursor: pointer; padding: 0; }
-.tema-btn:hover { color: var(--accent); }
-.aviso { background: var(--surface); border: 1px solid var(--ring); border-left: 3px solid var(--critical); border-radius: 8px; padding: 8px 12px; margin-top: 12px; font-size: 13px; }
+.tabla { overflow-x: auto; }
+footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px 0 30px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>{{ titulo }}</h1>
-  <span class="meta" id="meta"></span>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>{{ titulo }}</h1>
+      <div class="sub" id="sub-hero"></div>
+    </div>
+    <div class="acciones">
+      <span class="live" id="live"></span>
+      <button class="btn-ghost" id="tema-btn" title="Cambiar modo claro/oscuro">◐ Modo</button>
+    </div>
+  </div>
 </header>
-<main>
-  <div class="filtros" role="search">
+
+<div class="filtros wrap">
+  <div class="barra" role="search">
     <div class="seg" id="f-periodo" aria-label="Período">
-      <button data-d="1">Hoy</button><button data-d="7" aria-pressed="true">7 días</button><button data-d="30">30 días</button><button data-d="90">90 días</button><button data-d="0">Todo</button>
+      <button data-d="1">Hoy</button><button data-d="7">7 días</button><button data-d="30">30 días</button><button data-d="90">90 días</button><button data-d="0">Todo</button>
     </div>
     <select id="f-persona" aria-label="Persona"><option value="">Todas las personas</option></select>
     <select id="f-cargo" aria-label="Cargo"><option value="">Todos los cargos</option></select>
-    <select id="f-tema" aria-label="Tema"><option value="">Todos los temas</option></select>
-    <select id="f-act" aria-label="Actividad"><option value="">Todas las actividades</option></select>
-    <span id="f-redes"></span>
-    <input type="search" id="f-texto" placeholder="Buscar en publicaciones…" aria-label="Buscar">
-    <button class="limpiar" id="limpiar">Limpiar</button>
+    <span id="f-redes" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
+    <input type="search" id="f-texto" placeholder="Buscar palabra, tema, lugar…" aria-label="Buscar">
+    <button class="link" id="limpiar">Limpiar</button>
   </div>
+  <div class="activos" id="activos"></div>
+</div>
+
+<main class="wrap">
   <div id="avisos"></div>
 
-  <section class="kpis" id="kpis"></section>
+  <div class="titulo-seccion"><h2>Lo más importante</h2><span id="sub-insights"></span></div>
+  <section class="grid" id="insights"></section>
 
-  <div class="grid">
-    <section class="card c6">
-      <h2>Quién publica más</h2>
-      <p class="sub">Publicaciones por persona y red. Clic en una persona para filtrar.</p>
+  <section class="kpis" id="kpis" style="margin-top:14px"></section>
+
+  <div class="titulo-seccion"><h2>Quién publica y quién repercute</h2><span>Clic en una persona para ver su ficha</span></div>
+  <section class="grid">
+    <article class="card c7">
+      <h3>Actividad por persona</h3>
+      <p class="sub">Cantidad de publicaciones, por red.</p>
       <div class="leyenda" id="ley-personas"></div>
       <div id="g-personas"></div>
       <details><summary>Ver como tabla</summary><div id="t-personas" class="tabla"></div></details>
-    </section>
-    <section class="card c6">
-      <h2>Publicaciones por día</h2>
+    </article>
+    <article class="card c5">
+      <h3>Repercusión</h3>
+      <p class="sub">Interacciones promedio por publicación (likes + comentarios + compartidos).</p>
+      <div id="g-repercusion"></div>
+    </article>
+  </section>
+
+  <div class="titulo-seccion"><h2>De qué hablan y qué hacen</h2><span>Clic en un tema o actividad para filtrar todo</span></div>
+  <section class="grid">
+    <article class="card c12">
+      <h3>Quién habla de qué</h3>
+      <p class="sub">Publicaciones de cada persona por tema. Más oscuro = más publicaciones.</p>
+      <div class="matriz-wrap"><div id="g-matriz"></div></div>
+    </article>
+    <article class="card c4">
+      <h3>Temas</h3>
+      <p class="sub">Detectados en los textos.</p>
+      <div id="g-temas"></div>
+    </article>
+    <article class="card c4">
+      <h3>Qué hacen</h3>
+      <p class="sub">Actividades que se desprenden de las publicaciones.</p>
+      <div id="g-acts"></div>
+    </article>
+    <article class="card c4">
+      <h3>Dónde y con qué hashtags</h3>
+      <p class="sub">Lugares mencionados y hashtags más usados.</p>
+      <div class="tags" id="g-lugares"></div>
+      <div style="height:14px"></div>
+      <div class="tags" id="g-hashtags"></div>
+    </article>
+  </section>
+
+  <div class="titulo-seccion"><h2>Cuándo publican</h2></div>
+  <section class="grid">
+    <article class="card c7">
+      <h3>Publicaciones por día</h3>
       <p class="sub" id="sub-dias"></p>
       <div class="leyenda" id="ley-dias"></div>
       <div id="g-dias"></div>
-    </section>
-    <section class="card c4">
-      <h2>De qué hablan</h2>
-      <p class="sub">Temas detectados en los textos. Clic para filtrar.</p>
-      <div id="g-temas"></div>
-    </section>
-    <section class="card c4">
-      <h2>Qué hacen</h2>
-      <p class="sub">Actividades que se desprenden de las publicaciones. Clic para filtrar.</p>
-      <div id="g-acts"></div>
-    </section>
-    <section class="card c4">
-      <h2>Cuándo publican</h2>
-      <p class="sub">Publicaciones por día y hora (hora de Tucumán).</p>
+    </article>
+    <article class="card c5">
+      <h3>Día y hora</h3>
+      <p class="sub">Hora de Tucumán.</p>
       <div id="g-heat"></div>
-    </section>
-    <section class="card c6">
-      <h2>Dónde</h2>
-      <p class="sub">Lugares mencionados.</p>
-      <div class="tags" id="g-lugares"></div>
-    </section>
-    <section class="card c6">
-      <h2>Hashtags</h2>
-      <p class="sub">Los más usados. Clic para buscar.</p>
-      <div class="tags" id="g-hashtags"></div>
-    </section>
-    <section class="card c12">
-      <h2>Resumen por persona</h2>
-      <p class="sub" id="sub-personas">Qué publicó y qué hizo cada uno en los últimos 7 días.</p>
-      <div class="personas" id="g-cards"></div>
-    </section>
-    <section class="card c12">
-      <h2>Publicaciones</h2>
-      <p class="sub" id="sub-feed"></p>
-      <div class="feed" id="g-feed"></div>
-      <button class="mas" id="mas" hidden>Ver más</button>
-    </section>
-  </div>
+    </article>
+  </section>
+
+  <div class="titulo-seccion"><h2>Lo que más repercutió</h2><span>La publicación con más interacciones de cada persona en el período</span></div>
+  <section class="posts" id="g-top"></section>
+
+  <div class="titulo-seccion"><h2>Personas</h2><span id="sub-personas"></span></div>
+  <section class="personas" id="g-cards"></section>
+
+  <div class="titulo-seccion"><h2>Todas las publicaciones</h2><span id="sub-feed"></span></div>
+  <section class="posts" id="g-feed"></section>
+  <button class="mas" id="mas" hidden>Ver más</button>
 </main>
+<footer id="pie"></footer>
+
+<dialog id="modal"><div class="modal" id="modal-body"></div></dialog>
 <div id="tip" role="tooltip"></div>
 
 <script id="datos" type="application/json">{{ datos|tojson }}</script>
@@ -210,282 +327,403 @@ details summary { cursor: pointer; color: var(--accent); font-size: 12px; margin
 (() => {
 const D = JSON.parse(document.getElementById('datos').textContent);
 const REDES = ['facebook', 'x', 'instagram', 'tiktok'];
-const NR = D.redes;
-const ZONA = D.zona;
+const ICO = {facebook: 'f', x: '𝕏', instagram: '◎', tiktok: '♪'};
+const NR = D.redes, ZONA = D.zona;
 const P = Object.fromEntries(D.personas.map(p => [p.id, p]));
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const fmtN = n => new Intl.NumberFormat('es-AR', {notation: n >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1}).format(n);
-const fmtFecha = new Intl.DateTimeFormat('es-AR', {timeZone: ZONA, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
-const fmtDia = new Intl.DateTimeFormat('es-AR', {timeZone: ZONA, day: '2-digit', month: '2-digit'});
+const nf = new Intl.NumberFormat('es-AR', {maximumFractionDigits: 1});
+const nfc = new Intl.NumberFormat('es-AR', {notation: 'compact', maximumFractionDigits: 1});
+const fmtN = n => n >= 10000 ? nfc.format(n) : nf.format(n);
+const fmtFecha = new Intl.DateTimeFormat('es-AR', {timeZone: ZONA, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const fmtLargo = new Intl.DateTimeFormat('es-AR', {timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long'});
 const partes = new Intl.DateTimeFormat('en-US', {timeZone: ZONA, weekday: 'short', hour: 'numeric', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit'});
 const WD = {Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6};
-function local(iso) {
-  const o = {}; partes.formatToParts(new Date(iso)).forEach(x => o[x.type] = x.value);
-  return {dia: `${o.year}-${o.month}-${o.day}`, wd: WD[o.weekday], h: +o.hour % 24};
-}
-D.publicaciones.forEach(p => { p.t = new Date(p.fecha).getTime(); p.loc = local(p.fecha); p.inter = (p.likes||0)+(p.comentarios||0)+(p.compartidos||0); p.norm = norm(p.texto + ' ' + p.hashtags.join(' ')); });
+function local(iso) { const o = {}; partes.formatToParts(new Date(iso)).forEach(x => o[x.type] = x.value); return {dia: `${o.year}-${o.month}-${o.day}`, wd: WD[o.weekday], h: +o.hour % 24}; }
 function norm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+D.publicaciones.forEach(p => { p.t = new Date(p.fecha).getTime(); p.loc = local(p.fecha); p.inter = (p.likes || 0) + (p.comentarios || 0) + (p.compartidos || 0);
+  p.norm = norm(p.texto + ' ' + p.hashtags.join(' ') + ' ' + p.temas.join(' ') + ' ' + p.lugares.join(' ')); });
+const HOY = local(new Date().toISOString()).dia;
+const COBERTURA = D.cobertura_desde ? local(D.cobertura_desde).dia : D.publicaciones.reduce((m, p) => p.loc.dia < m ? p.loc.dia : m, HOY);
+function sumarDias(dia, n) { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function el(tag, attrs = {}, ...hijos) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'text') e.textContent = v; else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v);
   }
-  for (const h of hijos.flat()) if (h !== null && h !== undefined) e.append(h instanceof Node ? h : document.createTextNode(h));
+  for (const h of hijos.flat()) if (h !== null && h !== undefined && h !== false) e.append(h instanceof Node ? h : document.createTextNode(h));
   return e;
 }
+const $ = id => document.getElementById(id);
 const dot = red => el('i', {class: 'dot', style: `background:var(--s-${red})`});
+const iniciales = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const avatar = (p, lg) => el('span', {class: 'av' + (lg ? ' lg' : ''), 'aria-hidden': 'true'}, iniciales(p.nombre));
+const corto = (t, n) => { t = (t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const plural = (n, s, p) => `${fmtN(n)} ${n === 1 ? s : (p || s + 's')}`;
 
-// --------------------------------------------------------------- estado / filtros
+// ------------------------------------------------------------------ tema claro/oscuro
+const raiz = document.documentElement;
+try { const t = localStorage.getItem('mr-tema'); if (t) raiz.dataset.theme = t; } catch (e) {}
+$('tema-btn').onclick = () => {
+  const oscuro = raiz.dataset.theme ? raiz.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  raiz.dataset.theme = oscuro ? 'light' : 'dark';
+  try { localStorage.setItem('mr-tema', raiz.dataset.theme); } catch (e) {}
+};
+
+// ------------------------------------------------------------------ filtros
 const F = {dias: 7, persona: '', cargo: '', tema: '', act: '', redes: new Set(REDES), texto: ''};
-try { const g = JSON.parse(localStorage.getItem('monitor-redes-filtros') || '{}'); if (g.dias !== undefined) F.dias = g.dias; } catch (e) {}
-
-const selP = document.getElementById('f-persona');
+try { const g = JSON.parse(localStorage.getItem('mr-filtros') || '{}'); if (g.dias !== undefined) F.dias = g.dias; } catch (e) {}
+const selP = $('f-persona'), selC = $('f-cargo');
 [...D.personas].sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(p => selP.append(el('option', {value: p.id, text: p.nombre})));
-const selC = document.getElementById('f-cargo');
 [...new Set(D.personas.map(p => p.cargo).filter(Boolean))].sort().forEach(c => selC.append(el('option', {value: c, text: c})));
-const selT = document.getElementById('f-tema');
-[...new Set(D.publicaciones.flatMap(p => p.temas))].sort().forEach(t => selT.append(el('option', {value: t, text: t})));
-const cajaRedes = document.getElementById('f-redes');
-REDES.forEach(r => cajaRedes.append(el('button', {class: 'chip-red', 'aria-pressed': 'true', 'data-r': r, onclick: e => {
-  const b = e.currentTarget; if (F.redes.has(r) && F.redes.size > 1) F.redes.delete(r); else F.redes.add(r);
-  b.setAttribute('aria-pressed', F.redes.has(r)); render(); }}, dot(r), NR[r]), ' '));
+REDES.forEach(r => $('f-redes').append(el('button', {class: 'chip-red', 'aria-pressed': 'true', onclick: e => {
+  if (F.redes.has(r) && F.redes.size > 1) F.redes.delete(r); else F.redes.add(r);
+  e.currentTarget.setAttribute('aria-pressed', F.redes.has(r)); render(); }}, dot(r), NR[r])));
 document.querySelectorAll('#f-periodo button').forEach(b => {
   b.setAttribute('aria-pressed', +b.dataset.d === F.dias);
   b.onclick = () => { F.dias = +b.dataset.d; document.querySelectorAll('#f-periodo button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    try { localStorage.setItem('monitor-redes-filtros', JSON.stringify({dias: F.dias})); } catch (e) {} render(); };
+    try { localStorage.setItem('mr-filtros', JSON.stringify({dias: F.dias})); } catch (e) {} render(); };
 });
-const selA = document.getElementById('f-act');
-[...new Set(D.publicaciones.flatMap(p => p.actividades))].sort().forEach(t => selA.append(el('option', {value: t, text: t})));
-selA.onchange = () => { F.act = selA.value; render(); };
 selP.onchange = () => { F.persona = selP.value; render(); };
 selC.onchange = () => { F.cargo = selC.value; render(); };
-selT.onchange = () => { F.tema = selT.value; render(); };
-let tBusq; document.getElementById('f-texto').oninput = e => { clearTimeout(tBusq); tBusq = setTimeout(() => { F.texto = e.target.value; render(); }, 200); };
-document.getElementById('limpiar').onclick = () => {
+let tB; $('f-texto').oninput = e => { clearTimeout(tB); tB = setTimeout(() => { F.texto = e.target.value; render(); }, 200); };
+$('limpiar').onclick = () => {
   Object.assign(F, {persona: '', cargo: '', tema: '', act: '', texto: '', redes: new Set(REDES)});
-  selP.value = selC.value = selT.value = selA.value = ''; document.getElementById('f-texto').value = '';
-  cajaRedes.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'true')); render();
+  selP.value = selC.value = ''; $('f-texto').value = '';
+  $('f-redes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'true')); render();
 };
-function setPersona(id) { F.persona = String(id); selP.value = F.persona; render(); window.scrollTo({top: document.getElementById('g-cards').offsetTop - 80, behavior: 'smooth'}); }
-function setTema(t) { F.tema = t; selT.value = t; render(); }
-function setAct(a) { F.act = a; selA.value = a; render(); }
-function setTexto(t) { F.texto = t; document.getElementById('f-texto').value = t; render(); }
+const setTema = t => { F.tema = F.tema === t ? '' : t; render(); };
+const setAct = a => { F.act = F.act === a ? '' : a; render(); };
+const setTexto = t => { F.texto = t; $('f-texto').value = t; render(); };
 
-function inicioPeriodo() {
-  if (!F.dias) return 0;
-  const hoy = local(new Date().toISOString()).dia;
-  const base = new Date(hoy + 'T12:00:00'); base.setDate(base.getDate() - (F.dias - 1));
-  return base.toISOString().slice(0, 10);
+function rango(desplazamiento = 0) {
+  if (!F.dias) return null;
+  const fin = sumarDias(HOY, -F.dias * desplazamiento);
+  return {ini: sumarDias(fin, -(F.dias - 1)), fin};
 }
-function filtrar() {
-  const ini = inicioPeriodo(), q = norm(F.texto.trim());
-  return D.publicaciones.filter(p => (!ini || p.loc.dia >= ini) && F.redes.has(p.red)
-    && (!F.persona || String(p.persona_id) === F.persona)
-    && (!F.cargo || P[p.persona_id].cargo === F.cargo)
-    && (!F.tema || p.temas.includes(F.tema))
-    && (!F.act || p.actividades.includes(F.act))
-    && (!q || p.norm.includes(q)));
+function pasa(p, r) {
+  return (!r || (p.loc.dia >= r.ini && p.loc.dia <= r.fin)) && F.redes.has(p.red)
+    && (!F.persona || String(p.persona_id) === F.persona) && (!F.cargo || P[p.persona_id].cargo === F.cargo)
+    && (!F.tema || p.temas.includes(F.tema)) && (!F.act || p.actividades.includes(F.act));
 }
-function personasVisibles() {
-  return D.personas.filter(p => (!F.persona || String(p.id) === F.persona) && (!F.cargo || p.cargo === F.cargo));
+function filtrar(desp = 0) {
+  const r = rango(desp), q = norm(F.texto.trim());
+  return D.publicaciones.filter(p => pasa(p, r) && (!q || p.norm.includes(q)));
 }
+const personasVisibles = () => D.personas.filter(p => (!F.persona || String(p.id) === F.persona) && (!F.cargo || p.cargo === F.cargo));
+const etiquetaPeriodo = () => ({1: 'hoy', 7: 'últimos 7 días', 30: 'últimos 30 días', 90: 'últimos 90 días', 0: 'todo el historial'})[F.dias];
 
-// --------------------------------------------------------------- tooltip
-const tip = document.getElementById('tip');
-function mostrarTip(ev, nodos) { tip.replaceChildren(...nodos); tip.style.display = 'block'; moverTip(ev); }
+// ------------------------------------------------------------------ tooltip
+const tip = $('tip');
 function moverTip(ev) {
-  const r = tip.getBoundingClientRect();
-  let x = ev.clientX + 14, y = ev.clientY + 14;
-  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
-  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
-  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  const r = tip.getBoundingClientRect(); let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
 }
-function ocultarTip() { tip.style.display = 'none'; }
 function conTip(nodo, fn) {
-  nodo.addEventListener('mouseenter', e => mostrarTip(e, fn()));
-  nodo.addEventListener('mousemove', moverTip);
-  nodo.addEventListener('mouseleave', ocultarTip);
-  nodo.addEventListener('focus', e => { const r = nodo.getBoundingClientRect(); mostrarTip({clientX: r.right, clientY: r.top}, fn()); });
-  nodo.addEventListener('blur', ocultarTip);
+  const show = ev => { tip.replaceChildren(...fn().filter(Boolean)); tip.style.display = 'block'; moverTip(ev); };
+  nodo.addEventListener('mouseenter', show); nodo.addEventListener('mousemove', moverTip);
+  nodo.addEventListener('mouseleave', () => tip.style.display = 'none');
+  nodo.addEventListener('focus', () => { const r = nodo.getBoundingClientRect(); show({clientX: r.right, clientY: r.top}); });
+  nodo.addEventListener('blur', () => tip.style.display = 'none');
   return nodo;
 }
-const filaTip = (izq, der) => el('div', {class: 'r'}, el('span', {}, izq), el('b', {}, der));
+const tipT = t => el('div', {class: 't'}, t);
+const tipR = (a, b) => el('div', {class: 'r'}, el('span', {style: 'display:inline-flex;gap:6px;align-items:center'}, a), el('b', {}, b));
+const tipRedes = partes => REDES.filter(r => partes[r]).map(r => tipR([dot(r), NR[r]], partes[r]));
 
-// --------------------------------------------------------------- componentes
-function leyendaRedes(id) {
-  document.getElementById(id).replaceChildren(...REDES.filter(r => F.redes.has(r)).map(r => el('span', {}, dot(r), NR[r])));
+// ------------------------------------------------------------------ componentes
+function leyenda(id) { $(id).replaceChildren(...REDES.filter(r => F.redes.has(r)).map(r => el('span', {}, dot(r), NR[r]))); }
+function vacio(cont, txt = 'Sin datos para estos filtros.') { cont.replaceChildren(el('div', {class: 'vacio'}, txt)); }
+function barrasSimples(cont, conteo, onclick, activo, n = 10) {
+  const filas = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, n);
+  if (!filas.length) return vacio(cont);
+  const max = filas[0][1];
+  cont.replaceChildren(...filas.map(([k, v]) => conTip(el('div', {class: 'hbar' + (activo === k ? ' sel' : ''), tabindex: 0, role: 'button',
+      onclick: () => onclick(k), onkeydown: e => e.key === 'Enter' && onclick(k)},
+    el('span', {class: 'n'}, el('b', {title: k}, k)),
+    el('span', {class: 'track', style: `width:${Math.max(2, v / max * 100)}%`}, el('i', {style: 'flex:1;background:var(--s-facebook)'})),
+    el('span', {class: 'v'}, fmtN(v))), () => [tipT(k), tipR('Publicaciones', fmtN(v)), el('div', {style: 'color:var(--ink-3);margin-top:4px'}, activo === k ? 'Clic para quitar el filtro' : 'Clic para filtrar')])));
 }
-function barrasApiladas(cont, filas, onclick) {
-  // filas: [{label, sub, partes:{red:n}, total, key}]
-  const max = Math.max(1, ...filas.map(f => f.total));
-  cont.replaceChildren(...filas.map(f => conTip(el('div', {class: 'hbar', tabindex: 0, role: 'button', onclick: () => onclick && onclick(f.key),
-      onkeydown: e => { if (e.key === 'Enter') onclick && onclick(f.key); }},
-      el('span', {class: 'n', title: f.label}, f.label, f.sub ? el('small', {}, ' · ' + f.sub) : null),
-      el('span', {class: 'track', style: `width:${(f.total / max * 100).toFixed(1)}%`},
-        ...REDES.filter(r => f.partes[r]).map(r => el('i', {style: `flex:${f.partes[r]};background:var(--s-${r})`}))),
-      el('span', {class: 'v'}, fmtN(f.total))),
-    () => [el('div', {style: 'font-weight:600;margin-bottom:4px'}, f.label),
-      ...REDES.filter(r => f.partes[r]).map(r => filaTip(el('span', {style: 'display:inline-flex;gap:6px;align-items:center'}, dot(r), NR[r]), f.partes[r])),
-      filaTip('Total', f.total), f.extra ? filaTip('Interacciones', fmtN(f.extra)) : null].filter(Boolean))));
-  if (!filas.length) cont.replaceChildren(el('div', {class: 'vacio'}, 'Sin datos para estos filtros.'));
+function delta(act, prev) {
+  if (!F.dias || prev === null || prev === undefined) return null;
+  if (!prev && !act) return el('span', {class: 'delta eq'}, 'sin cambios');
+  if (!prev) return el('span', {class: 'delta up'}, '▲ nuevo');
+  const d = (act - prev) / prev * 100;
+  if (Math.abs(d) < 1) return el('span', {class: 'delta eq'}, '= igual que antes');
+  return el('span', {class: 'delta ' + (d > 0 ? 'up' : 'down')}, `${d > 0 ? '▲' : '▼'} ${nf.format(Math.abs(d))}% vs. período anterior`);
 }
-function barrasSimples(cont, conteo, onclick, activo) {
-  const filas = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 12);
-  const max = Math.max(1, ...filas.map(f => f[1]));
-  if (!filas.length) { cont.replaceChildren(el('div', {class: 'vacio'}, 'Sin datos para estos filtros.')); return; }
-  cont.replaceChildren(...filas.map(([k, n]) => conTip(el('div', {class: 'hbar', tabindex: 0, role: 'button', onclick: () => onclick && onclick(k),
-      style: activo === k ? 'background:var(--wash)' : ''},
-    el('span', {class: 'n', title: k}, k),
-    el('span', {class: 'track', style: `width:${(n / max * 100).toFixed(1)}%`}, el('i', {style: 'flex:1;background:var(--s-facebook)'})),
-    el('span', {class: 'v'}, fmtN(n))), () => [el('div', {style: 'font-weight:600'}, k), filaTip('Publicaciones', n)])));
+function tarjetaPost(p, opts = {}) {
+  const per = P[p.persona_id], q = F.texto.trim();
+  const txt = el('div', {class: 'txt' + (opts.completo ? '' : ' corto')}, ...resaltar(p.texto || '(sin texto)', q));
+  return el('article', {class: 'post' + (opts.rank ? ' top' : '')},
+    el('div', {class: 'cab'},
+      opts.rank ? el('span', {class: 'rank'}, '#' + opts.rank) : avatar(per),
+      el('div', {style: 'min-width:0'}, el('div', {class: 'quien', onclick: () => abrirPersona(per.id)}, per.nombre),
+        el('div', {class: 'meta'}, `${fmtFecha.format(new Date(p.fecha))} · ${p.tipo || 'post'}`)),
+      el('a', {class: 'red', href: p.url || '#', target: '_blank', rel: 'noopener', title: 'Abrir en ' + NR[p.red]}, dot(p.red), NR[p.red], ' ↗')),
+    txt,
+    el('div', {class: 'metr'}, el('span', {title: 'Me gusta'}, '♥ ' + fmtN(p.likes || 0)), el('span', {title: 'Comentarios'}, '💬 ' + fmtN(p.comentarios || 0)),
+      el('span', {title: 'Compartidos'}, '↻ ' + fmtN(p.compartidos || 0)), p.vistas ? el('span', {title: 'Reproducciones'}, '▶ ' + fmtN(p.vistas)) : null),
+    (p.temas.length || p.actividades.length) ? el('div', {class: 'chips'},
+      ...p.temas.map(t => el('button', {onclick: () => setTema(t), title: 'Filtrar por este tema'}, t)),
+      ...p.actividades.map(a => el('span', {}, a))) : null);
 }
-
-// --------------------------------------------------------------- render
-function render() {
-  const pubs = filtrar();
-  const vis = personasVisibles();
-
-  // KPIs
-  const activos = new Set(pubs.map(p => p.persona_id));
-  const dias = F.dias || Math.max(1, Math.ceil((Date.now() - Math.min(Date.now(), ...pubs.map(p => p.t))) / 864e5));
-  const inter = pubs.reduce((a, p) => a + p.inter, 0);
-  const vistas = pubs.reduce((a, p) => a + (p.vistas || 0), 0);
-  document.getElementById('kpis').replaceChildren(
-    ...[[fmtN(pubs.length), 'Publicaciones'], [`${activos.size} / ${vis.length}`, 'Personas que publicaron'],
-      [fmtN(pubs.length / dias), 'Publicaciones por día'], [fmtN(inter), 'Interacciones (likes + coment. + compart.)'],
-      [vistas ? fmtN(vistas) : '—', 'Reproducciones de videos']]
-    .map(([v, l]) => el('div', {class: 'kpi'}, el('div', {class: 'v'}, v), el('div', {class: 'l'}, l))));
-
-  // por persona
-  leyendaRedes('ley-personas'); leyendaRedes('ley-dias');
-  const porP = {};
-  vis.forEach(p => porP[p.id] = {label: p.nombre, sub: p.cargo, partes: {}, total: 0, key: p.id, extra: 0});
-  pubs.forEach(p => { const f = porP[p.persona_id]; if (!f) return; f.partes[p.red] = (f.partes[p.red] || 0) + 1; f.total++; f.extra += p.inter; });
-  const filasP = Object.values(porP).sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
-  barrasApiladas(document.getElementById('g-personas'), filasP.filter(f => f.total), setPersona);
-  const callados = filasP.filter(f => !f.total).map(f => f.label);
-  if (callados.length) document.getElementById('g-personas').append(el('p', {class: 'sub', style: 'margin:10px 0 0'}, 'Sin publicaciones: ' + callados.join(', ')));
-  document.getElementById('t-personas').replaceChildren(el('table', {},
-    el('thead', {}, el('tr', {}, el('th', {}, 'Persona'), ...REDES.map(r => el('th', {class: 'num'}, NR[r])), el('th', {class: 'num'}, 'Total'), el('th', {class: 'num'}, 'Interacciones'))),
-    el('tbody', {}, ...filasP.map(f => el('tr', {}, el('td', {}, f.label), ...REDES.map(r => el('td', {class: 'num'}, f.partes[r] || 0)), el('td', {class: 'num'}, f.total), el('td', {class: 'num'}, fmtN(f.extra)))))));
-
-  // por dia
-  renderDias(pubs);
-
-  // temas / actividades
-  const cuenta = campo => { const c = {}; pubs.forEach(p => p[campo].forEach(t => c[t] = (c[t] || 0) + 1)); return c; };
-  barrasSimples(document.getElementById('g-temas'), cuenta('temas'), t => setTema(F.tema === t ? '' : t), F.tema);
-  barrasSimples(document.getElementById('g-acts'), cuenta('actividades'), a => setAct(F.act === a ? '' : a), F.act);
-
-  renderHeat(pubs);
-
-  // lugares y hashtags
-  const chips = (id, conteo, onclick) => {
-    const top = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 30);
-    document.getElementById(id).replaceChildren(...(top.length ? top.map(([k, n]) => el('button', {class: 'tag', onclick: () => onclick(k)}, k, el('b', {}, n)))
-      : [el('div', {class: 'vacio'}, 'Nada detectado en este período.')]));
-  };
-  chips('g-lugares', cuenta('lugares'), setTexto);
-  const hs = {}; pubs.forEach(p => p.hashtags.forEach(h => { const k = '#' + h.toLowerCase(); hs[k] = (hs[k] || 0) + 1; }));
-  chips('g-hashtags', hs, k => setTexto(k.slice(1)));
-
-  renderCards(pubs, vis);
-  renderFeed(pubs);
-}
-
-function renderDias(pubs) {
-  const cont = document.getElementById('g-dias');
-  if (!pubs.length) { cont.replaceChildren(el('div', {class: 'vacio'}, 'Sin datos para estos filtros.')); return; }
-  const ini = inicioPeriodo() || pubs.reduce((m, p) => p.loc.dia < m ? p.loc.dia : m, '9999');
-  const fin = local(new Date().toISOString()).dia;
-  const dias = []; for (let d = new Date(ini + 'T12:00:00'); d.toISOString().slice(0, 10) <= fin; d.setDate(d.getDate() + 1)) dias.push(d.toISOString().slice(0, 10));
-  const m = Object.fromEntries(dias.map(d => [d, {}]));
-  pubs.forEach(p => { if (m[p.loc.dia]) m[p.loc.dia][p.red] = (m[p.loc.dia][p.red] || 0) + 1; });
-  const tot = d => REDES.reduce((a, r) => a + (m[d][r] || 0), 0);
-  const max = Math.max(1, ...dias.map(tot));
-  const paso = max <= 5 ? 1 : Math.ceil(max / 4 / 5) * 5;
-  const lineas = []; for (let v = paso; v <= max; v += paso) lineas.push(el('div', {class: 'gridline', style: `bottom:${v / max * 100}%`}, el('span', {}, v)));
-  document.getElementById('sub-dias').textContent = `Hora de Tucumán · ${dias.length} días`;
-  const fmt = d => { const [y, mo, da] = d.split('-'); return `${da}/${mo}`; };
-  cont.replaceChildren(
-    el('div', {class: 'cols'}, ...lineas, ...dias.map(d => conTip(el('div', {class: 'col'},
-      ...REDES.filter(r => m[d][r]).map(r => el('i', {style: `height:calc(${m[d][r] / max * 100}% - 2px);background:var(--s-${r})`}))),
-      () => [el('div', {style: 'font-weight:600;margin-bottom:4px'}, fmt(d)), ...REDES.filter(r => m[d][r]).map(r => filaTip(el('span', {style: 'display:inline-flex;gap:6px;align-items:center'}, dot(r), NR[r]), m[d][r])), filaTip('Total', tot(d))]))),
-    el('div', {class: 'ejex'}, el('span', {}, fmt(dias[0])), dias.length > 2 ? el('span', {}, fmt(dias[Math.floor(dias.length / 2)])) : null, el('span', {}, fmt(dias[dias.length - 1]))));
-}
-
-function renderHeat(pubs) {
-  const m = Array.from({length: 7}, () => Array(24).fill(0));
-  pubs.forEach(p => m[p.loc.wd][p.loc.h]++);
-  const max = Math.max(0, ...m.flat());
-  const paso = ['--q1', '--q2', '--q3', '--q4', '--q5', '--q6'];
-  const color = n => n === 0 ? 'var(--wash)' : `var(${paso[Math.min(5, Math.floor((n / max) * 5.999))]})`;
-  const cont = document.getElementById('g-heat');
-  const g = el('div', {class: 'heat'}, el('span', {}));
-  for (let h = 0; h < 24; h++) g.append(el('span', {class: 'hh'}, h % 6 === 0 ? h : ''));
-  m.forEach((fila, d) => {
-    g.append(el('span', {class: 'lbl'}, DIAS[d]));
-    fila.forEach((n, h) => g.append(conTip(el('span', {class: 'cell', style: `background:${color(n)}`}),
-      () => [el('div', {style: 'font-weight:600'}, `${DIAS[d]} ${h}:00–${h}:59`), filaTip('Publicaciones', n)])));
-  });
-  cont.replaceChildren(g, el('div', {class: 'escala'}, 'menos', ...paso.map(v => el('i', {style: `background:var(${v})`})), 'más',
-    max ? el('span', {style: 'margin-left:auto'}, `máx. ${max}`) : null));
-}
-
-function renderCards(pubs, vis) {
-  const porP = {}; pubs.forEach(p => (porP[p.persona_id] = porP[p.persona_id] || []).push(p));
-  const orden = [...vis].sort((a, b) => (porP[b.id]?.length || 0) - (porP[a.id]?.length || 0) || a.nombre.localeCompare(b.nombre));
-  document.getElementById('g-cards').replaceChildren(...orden.map(p => {
-    const lista = porP[p.id] || [];
-    const ultima = D.publicaciones.find(x => x.persona_id === p.id);
-    return el('article', {class: 'card persona'},
-      el('h3', {}, p.nombre, p.resumen_ia ? el('span', {class: 'badge', title: 'Resumen redactado con IA a partir de las publicaciones'}, 'IA') : null),
-      el('div', {class: 'cargo'}, p.cargo),
-      el('p', {}, p.resumen),
-      el('div', {class: 'stats'}, `${lista.length} publicaciones en el período`, ultima ? ` · última: ${fmtFecha.format(new Date(ultima.fecha))}` : ' · sin publicaciones registradas'),
-      el('div', {class: 'cuentas', style: 'margin-top:8px'}, ...REDES.filter(r => p.cuentas[r]).map(r => {
-        const c = p.cuentas[r];
-        return el('a', {href: c.url, target: '_blank', rel: 'noopener', class: c.error ? 'err' : '',
-          title: c.error ? 'Error en el último scraping: ' + c.error : (c.ultimo ? 'Último scraping: ' + fmtFecha.format(new Date(c.ultimo)) : 'Aún no scrapeado')},
-          dot(r), NR[r], c.error ? ' ⚠' : '');
-      })));
-  }));
-}
-
-let feedN = 30;
 function resaltar(texto, q) {
   if (!q) return [texto];
   const nt = norm(texto), nq = norm(q), out = []; let i = 0, j;
   while ((j = nt.indexOf(nq, i)) !== -1) { out.push(texto.slice(i, j), el('mark', {}, texto.slice(j, j + nq.length))); i = j + nq.length; }
   out.push(texto.slice(i)); return out;
 }
-function renderFeed(pubs, mas) {
-  if (!mas) feedN = 30;
-  const cont = document.getElementById('g-feed');
-  document.getElementById('sub-feed').textContent = `${pubs.length} publicaciones, de la más nueva a la más vieja.`;
-  const q = F.texto.trim();
-  cont.replaceChildren(...pubs.slice(0, feedN).map(p => el('article', {class: 'post'},
-    el('div', {class: 'cab'}, dot(p.red), el('span', {class: 'quien'}, P[p.persona_id]?.nombre || '?'),
-      el('span', {class: 'cuando'}, `${NR[p.red]} · ${p.tipo || 'post'} · ${fmtFecha.format(new Date(p.fecha))}`),
-      p.url ? el('a', {href: p.url, target: '_blank', rel: 'noopener', style: 'margin-left:auto'}, 'Abrir ↗') : null),
-    el('div', {class: 'txt'}, ...resaltar(p.texto || '(sin texto)', q)),
-    el('div', {class: 'pie'},
-      el('span', {}, `♥ ${fmtN(p.likes || 0)}`), el('span', {}, `💬 ${fmtN(p.comentarios || 0)}`), el('span', {}, `↻ ${fmtN(p.compartidos || 0)}`),
-      p.vistas ? el('span', {}, `▶ ${fmtN(p.vistas)}`) : null,
-      ...p.temas.map(t => el('button', {class: 'tema-btn t', onclick: () => setTema(t)}, t)),
-      ...p.actividades.map(a => el('span', {}, '· ' + a))))));
-  if (!pubs.length) cont.replaceChildren(el('div', {class: 'vacio'}, 'No hay publicaciones con estos filtros.'));
-  const btn = document.getElementById('mas');
-  btn.hidden = pubs.length <= feedN;
-  btn.onclick = () => { feedN += 30; renderFeed(pubs, true); };
+function contar(pubs, campo) { const c = {}; pubs.forEach(p => p[campo].forEach(t => c[t] = (c[t] || 0) + 1)); return c; }
+function porDia(pubs, dias) {
+  const m = Object.fromEntries(dias.map(d => [d, {}]));
+  pubs.forEach(p => { if (m[p.loc.dia]) m[p.loc.dia][p.red] = (m[p.loc.dia][p.red] || 0) + 1; });
+  return m;
+}
+function diasDe(pubs) {
+  const r = rango();
+  const ini = r ? r.ini : pubs.reduce((m, p) => p.loc.dia < m ? p.loc.dia : m, HOY);
+  const out = []; for (let d = ini; d <= HOY; d = sumarDias(d, 1)) out.push(d); return out;
+}
+const fmtDia = d => { const [, m, dd] = d.split('-'); return `${+dd}/${+m}`; };
+function columnas(cont, pubs, mini) {
+  if (!pubs.length) return vacio(cont);
+  let dias = diasDe(pubs); if (dias.length === 1) dias = [sumarDias(dias[0], -1), dias[0]];
+  const m = porDia(pubs, dias), tot = d => REDES.reduce((a, r) => a + (m[d][r] || 0), 0);
+  const max = Math.max(1, ...dias.map(tot));
+  const lineas = [];
+  if (!mini) { const paso = max <= 4 ? 1 : max <= 10 ? 2 : Math.ceil(max / 4 / 5) * 5; for (let v = paso; v <= max; v += paso) lineas.push(el('div', {class: 'gridline', style: `bottom:${v / max * 100}%`}, el('span', {}, v))); }
+  cont.replaceChildren(
+    el('div', {class: 'cols' + (mini ? ' mini' : '')}, ...lineas, ...dias.map(d => conTip(el('div', {class: 'col'},
+      ...REDES.filter(r => m[d][r]).map(r => el('i', {style: `height:calc(${m[d][r] / max * 100}% - 2px);background:var(--s-${r})`}))),
+      () => [tipT(fmtLargo.format(new Date(d + 'T15:00:00Z'))), ...tipRedes(m[d]), tipR('Total', tot(d))]))),
+    el('div', {class: 'ejex'}, el('span', {}, fmtDia(dias[0])), dias.length > 4 ? el('span', {}, fmtDia(dias[Math.floor(dias.length / 2)])) : null, el('span', {}, dias.length > 1 ? fmtDia(dias.at(-1)) : '')));
 }
 
-// --------------------------------------------------------------- cabecera / avisos
+// ------------------------------------------------------------------ render principal
+function render() {
+  // solo se compara contra el periodo anterior si hay datos completos de ese periodo
+  const hayPrevio = F.dias && rango(1).ini >= COBERTURA;
+  const pubs = filtrar(), prev = hayPrevio ? filtrar(1) : null, vis = personasVisibles();
+  renderActivos(); renderInsights(pubs, prev, vis); renderKpis(pubs, prev, vis);
+  renderPersonas(pubs, vis); renderRepercusion(pubs, vis); renderMatriz(pubs, vis);
+  barrasSimples($('g-temas'), contar(pubs, 'temas'), setTema, F.tema);
+  barrasSimples($('g-acts'), contar(pubs, 'actividades'), setAct, F.act);
+  chips('g-lugares', contar(pubs, 'lugares'), setTexto, '📍 ');
+  const hs = {}; pubs.forEach(p => p.hashtags.forEach(h => { const k = '#' + h.toLowerCase(); hs[k] = (hs[k] || 0) + 1; }));
+  chips('g-hashtags', hs, k => setTexto(k.slice(1)), '');
+  leyenda('ley-dias'); $('sub-dias').textContent = 'Pasá el mouse por una barra para ver el detalle · ' + etiquetaPeriodo();
+  columnas($('g-dias'), pubs); renderHeat(pubs);
+  renderTop(pubs); renderCards(pubs, vis); renderFeed(pubs);
+  $('sub-hero').textContent = `${D.personas.length} personas · ${D.publicaciones.length.toLocaleString('es-AR')} publicaciones analizadas · mostrando ${etiquetaPeriodo()}`;
+}
+function renderActivos() {
+  const a = [];
+  const pill = (t, fn) => el('span', {class: 'pill'}, t, el('button', {onclick: fn, 'aria-label': 'Quitar filtro'}, '×'));
+  if (F.tema) a.push(pill('Tema: ' + F.tema, () => setTema(F.tema)));
+  if (F.act) a.push(pill('Actividad: ' + F.act, () => setAct(F.act)));
+  if (F.persona) a.push(pill('Persona: ' + P[F.persona].nombre, () => { F.persona = ''; selP.value = ''; render(); }));
+  if (F.cargo) a.push(pill('Cargo: ' + F.cargo, () => { F.cargo = ''; selC.value = ''; render(); }));
+  if (F.texto) a.push(pill('Búsqueda: ' + F.texto, () => setTexto('')));
+  $('activos').replaceChildren(...a);
+}
+function chips(id, conteo, onclick, pref) {
+  const top = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 18);
+  $(id).replaceChildren(...(top.length ? top.map(([k, n]) => el('button', {class: 'tag', onclick: () => onclick(k)}, pref + k, el('b', {}, n))) : [el('span', {class: 'vacio', style: 'padding:0'}, '—')]));
+}
+
+function renderInsights(pubs, prev, vis) {
+  const cont = $('insights'); $('sub-insights').textContent = etiquetaPeriodo();
+  if (!pubs.length) return vacio(cont, 'No hay publicaciones con estos filtros.');
+  const card = (ico, k, v, d, fn) => el('article', {class: 'card c3 insight', tabindex: 0, role: 'button', onclick: fn, onkeydown: e => e.key === 'Enter' && fn()},
+    el('div', {class: 'ico'}, ico), el('div', {style: 'min-width:0'}, el('div', {class: 'k'}, k), el('div', {class: 'v'}, v), el('div', {class: 'd'}, d)));
+  const porP = {}; pubs.forEach(p => { const x = porP[p.persona_id] = porP[p.persona_id] || {n: 0, r: {}}; x.n++; x.r[p.red] = (x.r[p.red] || 0) + 1; });
+  const [pid, top] = Object.entries(porP).sort((a, b) => b[1].n - a[1].n)[0];
+  const out = [card('🔥', 'Más activo', P[pid].nombre, `${plural(top.n, 'publicación', 'publicaciones')} (${REDES.filter(r => top.r[r]).map(r => `${NR[r]} ${top.r[r]}`).join(', ')}).`, () => abrirPersona(+pid))];
+  const temas = Object.entries(contar(pubs, 'temas')).sort((a, b) => b[1] - a[1]);
+  if (temas.length) {
+    const [t, n] = temas[0];
+    const quienes = {}; pubs.filter(p => p.temas.includes(t)).forEach(p => quienes[p.persona_id] = (quienes[p.persona_id] || 0) + 1);
+    const nombres = Object.entries(quienes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => P[id].nombre.split(' ')[0] + ' ' + (P[id].nombre.split(' ')[1] || ''));
+    out.push(card('🏷️', 'Tema dominante', t, `${Math.round(n / pubs.length * 100)}% de las publicaciones. Lo trataron sobre todo ${nombres.join(', ')}.`, () => setTema(t)));
+  }
+  const viral = pubs.reduce((a, b) => b.inter > a.inter ? b : a);
+  out.push(card('🚀', 'Mayor repercusión', `${P[viral.persona_id].nombre} · ${fmtN(viral.inter)} interacciones`, `En ${NR[viral.red]}: “${corto(viral.texto, 110)}”`, () => window.open(viral.url, '_blank', 'noopener')));
+  const activos = new Set(pubs.map(p => p.persona_id));
+  const callados = vis.filter(p => !activos.has(p.id));
+  let alza = null;
+  if (prev && prev.length) {
+    const ca = contar(pubs, 'temas'), cp = contar(prev, 'temas');
+    alza = Object.keys(ca).map(t => [t, ca[t] - (cp[t] || 0), ca[t], cp[t] || 0]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1])[0];
+  }
+  if (callados.length && (!alza || callados.length >= 2)) out.push(card('🔇', 'Sin publicar', plural(callados.length, 'persona'), callados.map(p => p.nombre).join(', ') + '.', () => { $('g-cards').scrollIntoView(); }));
+  else if (alza) out.push(card('📈', 'Tema en alza', alza[0], `${alza[2]} publicaciones contra ${alza[3]} en el período anterior.`, () => setTema(alza[0])));
+  else { const lug = Object.entries(contar(pubs, 'lugares')).sort((a, b) => b[1] - a[1])[0];
+    out.push(card('📍', 'Lugar más nombrado', lug ? lug[0] : '—', lug ? `${plural(lug[1], 'mención', 'menciones')} en el período.` : 'No se detectaron lugares.', () => lug && setTexto(lug[0]))); }
+  cont.replaceChildren(...out);
+}
+function renderKpis(pubs, prev, vis) {
+  const s = arr => ({n: arr.length, act: new Set(arr.map(p => p.persona_id)).size, inter: arr.reduce((a, p) => a + p.inter, 0), vistas: arr.reduce((a, p) => a + (p.vistas || 0), 0)});
+  const a = s(pubs), b = prev ? s(prev) : null;
+  const sinPrevio = F.dias && !b ? 'sin datos del período anterior' : ' ';
+  const k = (v, l, d, extra) => el('article', {class: 'card kpi'}, el('div', {class: 'l'}, l), el('div', {class: 'v'}, v), d || el('span', {class: 'delta eq'}, extra || sinPrevio));
+  $('kpis').replaceChildren(
+    k(fmtN(a.n), 'Publicaciones', b && delta(a.n, b.n)),
+    k(`${a.act}/${vis.length}`, 'Personas que publicaron', null, `${vis.length - a.act} sin publicar`),
+    k(fmtN(a.inter), 'Interacciones', b && delta(a.inter, b.inter)),
+    k(a.n ? fmtN(Math.round(a.inter / a.n)) : '—', 'Interacciones por publicación', b && b.n ? delta(a.inter / Math.max(1, a.n), b.inter / b.n) : null),
+    k(a.vistas ? fmtN(a.vistas) : '—', 'Reproducciones de video', b && delta(a.vistas, b.vistas)));
+}
+function renderPersonas(pubs, vis) {
+  leyenda('ley-personas');
+  const f = {}; vis.forEach(p => f[p.id] = {p, partes: {}, total: 0, inter: 0});
+  pubs.forEach(x => { const r = f[x.persona_id]; if (!r) return; r.partes[x.red] = (r.partes[x.red] || 0) + 1; r.total++; r.inter += x.inter; });
+  const filas = Object.values(f).sort((a, b) => b.total - a.total || a.p.nombre.localeCompare(b.p.nombre));
+  const con = filas.filter(r => r.total), max = Math.max(1, ...con.map(r => r.total));
+  const cont = $('g-personas');
+  if (!con.length) vacio(cont);
+  else cont.replaceChildren(...con.map(r => conTip(el('div', {class: 'hbar', tabindex: 0, role: 'button', onclick: () => abrirPersona(r.p.id), onkeydown: e => e.key === 'Enter' && abrirPersona(r.p.id)},
+      el('span', {class: 'n'}, avatar(r.p), el('b', {title: r.p.nombre}, r.p.nombre)),
+      el('span', {class: 'track', style: `width:${r.total / max * 100}%`}, ...REDES.filter(x => r.partes[x]).map(x => el('i', {style: `flex:${r.partes[x]};background:var(--s-${x})`}))),
+      el('span', {class: 'v'}, r.total)),
+    () => [tipT(r.p.nombre), el('div', {style: 'color:var(--ink-2);margin:-2px 0 4px'}, r.p.cargo), ...tipRedes(r.partes), tipR('Total', r.total), tipR('Interacciones', fmtN(r.inter))])));
+  const sin = filas.filter(r => !r.total);
+  if (sin.length && con.length) cont.append(el('p', {class: 'sub', style: 'margin:12px 6px 0'}, '🔇 Sin publicaciones: ' + sin.map(r => r.p.nombre).join(', ')));
+  $('t-personas').replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {}, el('th', {}, 'Persona'), ...REDES.map(r => el('th', {class: 'num'}, NR[r])), el('th', {class: 'num'}, 'Total'), el('th', {class: 'num'}, 'Interacciones'))),
+    el('tbody', {}, ...filas.map(r => el('tr', {}, el('td', {}, r.p.nombre), ...REDES.map(x => el('td', {class: 'num'}, r.partes[x] || 0)), el('td', {class: 'num'}, r.total), el('td', {class: 'num'}, fmtN(r.inter)))))));
+}
+function renderRepercusion(pubs, vis) {
+  const f = {}; vis.forEach(p => f[p.id] = {p, n: 0, inter: 0, vistas: 0});
+  pubs.forEach(x => { const r = f[x.persona_id]; if (r) { r.n++; r.inter += x.inter; r.vistas += x.vistas || 0; } });
+  const filas = Object.values(f).filter(r => r.n).map(r => ({...r, prom: r.inter / r.n})).sort((a, b) => b.prom - a.prom).slice(0, 12);
+  const cont = $('g-repercusion');
+  if (!filas.length) return vacio(cont);
+  const max = filas[0].prom;
+  cont.replaceChildren(...filas.map(r => conTip(el('div', {class: 'hbar', tabindex: 0, role: 'button', onclick: () => abrirPersona(r.p.id)},
+      el('span', {class: 'n'}, avatar(r.p), el('b', {}, r.p.nombre)),
+      el('span', {class: 'track', style: `width:${Math.max(2, r.prom / max * 100)}%`}, el('i', {style: 'flex:1;background:var(--q5)'})),
+      el('span', {class: 'v'}, fmtN(Math.round(r.prom)))),
+    () => [tipT(r.p.nombre), tipR('Promedio por publicación', fmtN(Math.round(r.prom))), tipR('Interacciones totales', fmtN(r.inter)), tipR('Publicaciones', r.n), r.vistas ? tipR('Reproducciones', fmtN(r.vistas)) : null])));
+}
+const ESCALA = ['--q1', '--q2', '--q3', '--q4', '--q5', '--q6'];
+const tinta = (n, max) => n === 0 ? 'var(--q0)' : `var(${ESCALA[Math.min(5, Math.floor(n / max * 5.999))]})`;
+const tintaTexto = (n, max) => n / max > 0.55 ? '#fff' : 'var(--ink)';
+function renderMatriz(pubs, vis) {
+  const cont = $('g-matriz');
+  const temas = Object.entries(contar(pubs, 'temas')).sort((a, b) => b[1] - a[1]).slice(0, 9).map(x => x[0]);
+  const porP = {}; pubs.forEach(p => (porP[p.persona_id] = porP[p.persona_id] || []).push(p));
+  const filas = vis.filter(p => porP[p.id]).sort((a, b) => porP[b.id].length - porP[a.id].length);
+  if (!temas.length || !filas.length) return vacio(cont);
+  const m = {}; let max = 1;
+  filas.forEach(p => { m[p.id] = {}; porP[p.id].forEach(x => x.temas.forEach(t => { m[p.id][t] = (m[p.id][t] || 0) + 1; })); temas.forEach(t => max = Math.max(max, m[p.id][t] || 0)); });
+  const g = el('div', {class: 'matriz', style: `grid-template-columns: minmax(150px, 1.4fr) repeat(${temas.length}, minmax(52px, 1fr))`}, el('span'));
+  temas.forEach(t => g.append(el('span', {class: 'mh', onclick: () => setTema(t), title: 'Filtrar por ' + t}, t)));
+  filas.forEach(p => {
+    g.append(el('span', {class: 'mp', onclick: () => abrirPersona(p.id)}, avatar(p), el('b', {}, p.nombre)));
+    temas.forEach(t => { const n = m[p.id][t] || 0;
+      g.append(conTip(el('span', {class: 'mc', style: `background:${tinta(n, max)};color:${tintaTexto(n, max)}`, onclick: () => { F.persona = String(p.id); selP.value = F.persona; F.tema = t; render(); $('g-feed').scrollIntoView(); }}, n || ''),
+        () => [tipT(p.nombre), tipR(t, plural(n, 'publicación', 'publicaciones')), el('div', {style: 'color:var(--ink-3);margin-top:4px'}, 'Clic para ver esas publicaciones')])); });
+  });
+  cont.replaceChildren(g, el('div', {class: 'escala'}, 'menos', ...ESCALA.map(v => el('i', {style: `background:var(${v})`})), 'más'));
+}
+function renderHeat(pubs) {
+  const m = Array.from({length: 7}, () => Array(24).fill(0));
+  pubs.forEach(p => m[p.loc.wd][p.loc.h]++);
+  const max = Math.max(1, ...m.flat());
+  const g = el('div', {class: 'heat'}, el('span'));
+  for (let h = 0; h < 24; h++) g.append(el('span', {class: 'hh'}, h % 6 === 0 ? h + 'h' : ''));
+  m.forEach((fila, d) => { g.append(el('span', {class: 'lbl'}, DIAS[d]));
+    fila.forEach((n, h) => g.append(conTip(el('span', {class: 'cell', style: `background:${tinta(n, max)}`}), () => [tipT(`${DIAS[d]} de ${h}:00 a ${h}:59`), tipR('Publicaciones', n)]))); });
+  const pico = m.flatMap((f, d) => f.map((n, h) => [n, d, h])).sort((a, b) => b[0] - a[0])[0];
+  $('g-heat').replaceChildren(g, el('div', {class: 'escala'}, 'menos', ...ESCALA.map(v => el('i', {style: `background:var(${v})`})), 'más',
+    pubs.length ? el('span', {style: 'margin-left:auto'}, `Pico: ${DIAS[pico[1]]} ${pico[2]}h`) : null));
+}
+function renderTop(pubs) {
+  const mejor = {};
+  pubs.forEach(p => { if (!mejor[p.persona_id] || p.inter > mejor[p.persona_id].inter) mejor[p.persona_id] = p; });
+  const top = Object.values(mejor).filter(p => p.inter > 0).sort((a, b) => b.inter - a.inter).slice(0, 8);
+  if (!top.length) return vacio($('g-top'));
+  $('g-top').replaceChildren(...top.map((p, i) => tarjetaPost(p, {rank: i + 1})));
+}
+function sparkDias(pubs, n = 14) {
+  const dias = []; for (let i = n - 1; i >= 0; i--) dias.push(sumarDias(HOY, -i));
+  const c = Object.fromEntries(dias.map(d => [d, 0])); pubs.forEach(p => { if (p.loc.dia in c) c[p.loc.dia]++; });
+  const max = Math.max(1, ...Object.values(c));
+  return el('div', {class: 'cols mini', title: 'Publicaciones por día, últimas 2 semanas'}, ...dias.map(d => el('div', {class: 'col'}, c[d] ? el('i', {style: `height:${c[d] / max * 100}%;background:var(--q4)`}) : null)));
+}
+function renderCards(pubs, vis) {
+  const porP = {}; pubs.forEach(p => (porP[p.persona_id] = porP[p.persona_id] || []).push(p));
+  $('sub-personas').textContent = 'Resumen de los últimos 7 días · clic para ver la ficha completa';
+  const orden = [...vis].sort((a, b) => (porP[b.id]?.length || 0) - (porP[a.id]?.length || 0) || a.nombre.localeCompare(b.nombre));
+  $('g-cards').replaceChildren(...orden.map(p => {
+    const lista = porP[p.id] || [], todas = D.publicaciones.filter(x => x.persona_id === p.id);
+    const inter = lista.reduce((a, x) => a + x.inter, 0);
+    return el('article', {class: 'card pcard' + (lista.length ? '' : ' callado'), tabindex: 0, role: 'button', onclick: () => abrirPersona(p.id), onkeydown: e => e.key === 'Enter' && abrirPersona(p.id)},
+      el('div', {class: 'top'}, avatar(p, true), el('div', {style: 'min-width:0'}, el('h4', {}, p.nombre, p.resumen_ia ? el('span', {class: 'badge'}, 'IA') : null), el('div', {class: 'cargo'}, p.cargo))),
+      el('div', {class: 'nums'}, el('span', {}, el('b', {}, lista.length), 'publicaciones'), el('span', {}, el('b', {}, fmtN(inter)), 'interacciones'),
+        el('span', {}, el('b', {}, todas[0] ? fmtFecha.format(new Date(todas[0].fecha)).split(',')[0] : '—'), 'última')),
+      sparkDias(todas),
+      el('div', {class: 'res'}, p.resumen),
+      el('div', {class: 'estado-red'}, ...REDES.filter(r => p.cuentas[r]).map(r => el('span', {class: p.cuentas[r].error ? 'err' : '', title: p.cuentas[r].error ? 'Error al leer esta cuenta: ' + p.cuentas[r].error : '@' + p.cuentas[r].usuario}, dot(r), NR[r], p.cuentas[r].error ? ' ⚠' : ''))));
+  }));
+}
+let feedN = 24;
+function renderFeed(pubs, mas) {
+  if (!mas) feedN = 24;
+  $('sub-feed').textContent = `${plural(pubs.length, 'publicación', 'publicaciones')}, de la más nueva a la más vieja`;
+  if (!pubs.length) return vacio($('g-feed'), 'No hay publicaciones con estos filtros.');
+  $('g-feed').replaceChildren(...pubs.slice(0, feedN).map(p => tarjetaPost(p)));
+  const b = $('mas'); b.hidden = pubs.length <= feedN; b.textContent = `Ver más (${pubs.length - feedN} restantes)`;
+  b.onclick = () => { feedN += 24; renderFeed(pubs, true); };
+}
+
+// ------------------------------------------------------------------ ficha de persona
+const modal = $('modal');
+modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });
+function abrirPersona(id) {
+  const p = P[id]; if (!p) return;
+  const r = rango(), q = norm(F.texto.trim());
+  const pubs = D.publicaciones.filter(x => x.persona_id === id && (!r || (x.loc.dia >= r.ini && x.loc.dia <= r.fin)) && F.redes.has(x.red));
+  const inter = pubs.reduce((a, x) => a + x.inter, 0);
+  const redes = {}; pubs.forEach(x => redes[x.red] = (redes[x.red] || 0) + 1);
+  const principal = Object.entries(redes).sort((a, b) => b[1] - a[1])[0];
+  const stat = (l, v) => el('div', {class: 'stat c3'}, el('div', {class: 'l'}, l), el('div', {class: 'v'}, v));
+  const sec = (cls, titulo, ...h) => el('div', {class: 'card ' + cls}, el('h3', {}, titulo), el('div', {style: 'height:10px'}), ...h);
+  const dias = el('div'); columnas(dias, pubs);
+  const temas = Object.entries(contar(pubs, 'temas')).sort((a, b) => b[1] - a[1]);
+  const acts = Object.entries(contar(pubs, 'actividades')).sort((a, b) => b[1] - a[1]);
+  const lug = Object.entries(contar(pubs, 'lugares')).sort((a, b) => b[1] - a[1]);
+  const lista = tags => tags.length ? el('div', {class: 'tags'}, ...tags.slice(0, 12).map(([k, n]) => el('span', {class: 'tag', style: 'cursor:default'}, k, el('b', {}, n)))) : el('div', {class: 'vacio', style: 'text-align:left;padding:0'}, '—');
+  const total = Object.values(redes).reduce((a, b) => a + b, 0);
+  $('modal-body').replaceChildren(
+    el('div', {class: 'mcab'}, avatar(p, true),
+      el('div', {style: 'min-width:0'}, el('h3', {}, p.nombre), el('div', {class: 'cargo'}, p.cargo + ' · ' + etiquetaPeriodo()),
+        el('div', {class: 'links'}, ...REDES.filter(x => p.cuentas[x]).map(x => el('a', {href: p.cuentas[x].url, target: '_blank', rel: 'noopener', class: p.cuentas[x].error ? 'err' : '', title: p.cuentas[x].error || ''}, NR[x], ' ↗')))),
+      el('button', {class: 'btn-ghost cerrar', onclick: () => modal.close(), 'aria-label': 'Cerrar'}, '✕')),
+    el('div', {class: 'mcuerpo'},
+      sec('c12', 'Qué publicó y qué hizo' + (p.resumen_ia ? ' · resumen IA (7 días)' : ' · últimos 7 días'), el('div', {class: 'resumen'}, p.resumen)),
+      stat('Publicaciones', fmtN(pubs.length)), stat('Interacciones', fmtN(inter)), stat('Promedio por publicación', pubs.length ? fmtN(Math.round(inter / pubs.length)) : '—'),
+      stat('Red principal', principal ? NR[principal[0]] : '—'),
+      sec('c7', 'Actividad por día', el('div', {class: 'leyenda'}, ...REDES.filter(x => redes[x]).map(x => el('span', {}, dot(x), `${NR[x]} ${redes[x]} (${Math.round(redes[x] / total * 100)}%)`))), dias),
+      sec('c5', 'Temas', lista(temas), el('h3', {style: 'margin-top:16px'}, 'Qué hace'), el('div', {style: 'height:10px'}), lista(acts),
+        lug.length ? el('h3', {style: 'margin-top:16px'}, 'Lugares') : null, lug.length ? el('div', {style: 'height:10px'}) : null, lug.length ? lista(lug) : null),
+      el('div', {class: 'c12'}, el('h3', {style: 'margin:6px 2px 10px'}, 'Lo que más repercutió'),
+        pubs.length ? el('div', {class: 'posts'}, ...[...pubs].sort((a, b) => b.inter - a.inter).slice(0, 3).map((x, i) => tarjetaPost(x, {rank: i + 1}))) : el('div', {class: 'vacio'}, 'Sin publicaciones en el período.')),
+      pubs.length > 3 ? el('div', {class: 'c12'}, el('h3', {style: 'margin:6px 2px 10px'}, 'Últimas publicaciones'),
+        el('div', {class: 'posts'}, ...pubs.slice(0, 9).map(x => tarjetaPost(x)))) : null));
+  tip.style.display = 'none';
+  modal.showModal();
+  $('modal-body').querySelector('.mcuerpo').scrollTop = 0;
+}
+
+// ------------------------------------------------------------------ cabecera
 const c = D.ultima_corrida;
-document.getElementById('meta').textContent = `Generado ${D.generado} · ${D.personas.length} personas · ${D.publicaciones.length} publicaciones guardadas` + (c ? ` · último scraping: ${fmtFecha.format(new Date(c.fin))} (${c.nuevas} nuevas)` : ' · todavía no se corrió el scraping');
+$('live').replaceChildren(el('i'), c ? `Actualizado ${fmtFecha.format(new Date(c.fin))}` : 'Sin datos todavía');
+$('pie').textContent = `Generado ${D.generado} · ${D.personas.length} personas · datos públicos de Facebook, X, Instagram y TikTok`;
 const errores = c ? JSON.parse(c.errores || '[]') : [];
-if (errores.length) document.getElementById('avisos').append(el('div', {class: 'aviso'}, el('b', {}, 'Errores en el último scraping: '), errores.join(' · ')));
+if (errores.length) $('avisos').append(el('div', {class: 'aviso'}, el('b', {}, 'Errores en la última actualización: '), errores.join(' · ')));
 render();
 })();
 </script>

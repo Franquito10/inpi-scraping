@@ -46,6 +46,8 @@ def datos_dashboard(cfg: dict, db: DB, resumidor: Resumidor | None = None, dias_
         "redes": NOMBRE_RED,
         "personas": personas,
         "ultima_corrida": corrida,
+        # desde cuando hay datos completos (para no comparar contra periodos sin datos)
+        "cobertura_desde": db.get_estado("cobertura_desde"),
         "publicaciones": [{
             "id": x["id"], "persona_id": x["persona_id"], "red": x["plataforma"], "url": x["url"],
             "texto": (x["texto"] or "")[:1500], "fecha": x["fecha"], "tipo": x["tipo"],
