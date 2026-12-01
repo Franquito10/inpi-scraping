@@ -33,6 +33,17 @@ planilla.xlsx ─► personas.yaml ─► scraping (Apify) ─► SQLite ─► 
 El dashboard queda en `datos\redes\dashboard.html` (se actualiza en cada revisión), y también
 se pide desde Telegram con `/dashboard`.
 
+## Dashboard web (Vercel)
+
+Publicado en **https://monitor-redes-tucuman.vercel.app**. Los datos van **cifrados** dentro de la
+página: sin la clave (`DASHBOARD_CLAVE` en `.env`) no se puede ver nada. Se puede entrar con un link
+que ya trae la clave (`https://monitor-redes-tucuman.vercel.app/#k=LA_CLAVE`). El navegador nunca
+envía esa parte del link al servidor, y la clave queda recordada en ese dispositivo.
+
+Para que se **actualice solo** después de cada revisión, creá un token en
+[vercel.com/account/tokens](https://vercel.com/account/tokens) y ponelo en `VERCEL_TOKEN=` del
+`.env` de la PC. Para publicar a mano: `python -m monitor_redes publicar`.
+
 ## Dar acceso a otra persona
 
 En `monitor_redes\.env` está `TELEGRAM_CLAVE`. La persona busca el bot en Telegram
