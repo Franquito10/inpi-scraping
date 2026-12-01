@@ -179,6 +179,8 @@ def main():
     muestra.assign(sentimiento_humano="", motivo_humano="")[["id", "plataforma", "seg", "texto", "sentimiento_humano", "motivo_humano"]].to_csv(VAL / "validacion_humana_200.csv", index=False)
     muestra[["id", "s", "m"]].rename(columns={"s": "sentimiento_modelo", "m": "motivo_modelo"}).to_csv(VAL / "clave_modelo_200.csv", index=False)
 
+    pap_tabla, pap_res = E.estigma_papelito(it)
+
     resumen = {
         "fecha_corte": "2026-12-01", "periodo": "01/01/2025 – 01/12/2026",
         "textos_recolectados": int(len(it)), "textos_validos": int(len(v)), "spam_descartado": int((it["m"] == "spam_bot").sum()),
@@ -193,6 +195,7 @@ def main():
         **{f"anual_{k}": val for k, val in E.cambio_anual(it).items()}, **E.tendencia_post(it),
         **E.fb_vs_ig_pareado(it), **E.x_por_periodo(it),
         "marcas_cuentas": len(marcas), "marcas_familias": len({m["familia"] for m in marcas}),
+        **pap_res,
         **ext_agg, **{f"ext_{k}": val for k, val in E.externo_por_conflicto(it).items()},
         "ext_textos": int(it["seg"].isin(["ig_medios", "youtube", "tiktok"]).sum()),
         "ext_piezas": int(it[it["seg"].isin(["ig_medios", "youtube", "tiktok"])]["post_id"].nunique()),
@@ -201,7 +204,7 @@ def main():
             "x_mensual": registros(xm), "motivos": registros(motivos), "publicaciones": registros(pub),
             "trimestres": registros(trim), "conversaciones": registros(prof), "calidad": registros(cal),
             "reacciones_fb": registros(reac), "benchmark": registros(bench),
-            "benchmark_posts": registros(bench_posts), "piezas_externas": registros(piezas), "conteos": registros(conteos), "plataformas": limpiar(plataformas),
+            "benchmark_posts": registros(bench_posts), "piezas_externas": registros(piezas), "papelito": registros(pap_tabla), "conteos": registros(conteos), "plataformas": limpiar(plataformas),
             "marcas": limpiar(marcas), "hitos": HITOS, "comentarios": registros(coment),
             "generado": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
     (SITE / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

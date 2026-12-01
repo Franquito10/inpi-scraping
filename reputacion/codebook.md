@@ -33,3 +33,9 @@ Si s=neu: `informativo` · `pregunta` · `etiqueta_amigo` · `critica_terceros` 
 ## Formato de salida
 Un JSON por línea, en el mismo orden, uno por cada ítem del lote, sin omitir ninguno:
 {"id": "<id>", "s": "pos|neg|neu", "m": "<motivo>", "r": 1}
+
+## Indicador aparte: chicana "papelito"
+No es un motivo del libro de códigos (las etiquetas ya asignadas no cambian). Se calcula por búsqueda de palabra
+(`papel`, `papeles`, `papelito`, `papelitos`; no `papelón`) sobre los comentarios ya clasificados como negativos.
+Alude a la final del TC 2024 (sabotaje de hinchas al auto de Werner). Para una próxima corrida conviene sumarlo
+como motivo propio: `estigma_papelito`.

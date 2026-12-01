@@ -577,3 +577,29 @@ FAMILIAS_MARCA = {"fispacorse": "Fispa", "fispa.autopartes": "Fispa", "auxilio24
                   "auxilio24com_sport": "Auxilio24", "logitechglatam": "Logitech G", "logitechg": "Logitech G",
                   "gamingcityabasto": "Gaming City", "gamingcityunicenter": "Gaming City",
                   "bmw.argentina": "BMW", "trepatbmw": "BMW"}
+
+
+PATRON_PAPELITO = re.compile(r"\bpapel(?:it[oa]s?|es)?\b", re.I)  # papel, papeles, papelito(s); excluye "papelon"
+
+
+def estigma_papelito(it):
+    """Chicana 'papelito' (final del TC 2024): busqueda de palabra sobre los comentarios negativos ya clasificados."""
+    v = it[it["valido"]].copy()
+    v["papel"] = v["texto"].str.contains(PATRON_PAPELITO)
+    neg = v[v["s"] == "neg"]
+    filas = []
+    for seg, nombre in SEGMENTOS.items():
+        d = neg[neg["seg"] == seg]
+        if not len(d):
+            continue
+        k = int(d["papel"].sum())
+        lo, hi = wilson(k, len(d))
+        filas.append({"clave": seg, "segmento": nombre, "negativos": len(d), "con_papelito": k,
+                      "pct": r1(100 * k / len(d)), "ic_lo": lo, "ic_hi": hi})
+    k, n = int(neg["papel"].sum()), len(neg)
+    lo, hi = wilson(k, n)
+    burla = neg[neg["m"] == "burla_chicana"]
+    resumen = {"pap_neg_total": n, "pap_con": k, "pap_pct": r1(100 * k / n), "pap_lo": lo, "pap_hi": hi,
+               "pap_menciones": int(v["papel"].sum()), "pap_pct_de_burla": r1(100 * burla["papel"].mean()),
+               "pap_burla_n": len(burla), "pap_neg_de_menciones": r1(100 * (v[v["papel"]]["s"] == "neg").mean())}
+    return pd.DataFrame(filas).sort_values("pct", ascending=False), resumen

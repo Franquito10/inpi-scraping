@@ -189,6 +189,11 @@ function init(D) {
   }));
   { const top = D.motivos.filter((m) => m.grupo === grupo && m.sentimiento === 'neg').sort((a, b) => b.n - a.n)[0]; motSel = top.motivo + 'neg'; drawMot(); showQuotes(top.motivo, 'neg'); }
 
+  // ------------------------------------------------ estigma papelito
+  $('#papTxt').innerHTML = `El ${F.pct1(R.pap_pct)} de los comentarios negativos (${F.int(R.pap_con)} de ${F.int(R.pap_neg_total)}; IC 95 % ${F.num1(R.pap_lo)}–${F.num1(R.pap_hi)} %) lo llama “papelito” o lo chicanea con los papeles. Alude a la final del TC 2024, cuando hinchas de Chevrolet le tiraron papelitos a la toma de aire del auto de Werner. Ninguna fuente vincula a Santero con ese hecho (<a href="https://www.lanacion.com.ar/deportes/automovilismo/el-titulo-de-julian-santero-en-el-turismo-carretera-opacado-por-un-sabotaje-a-mariano-werner-nid01122024/" target="_blank" rel="noopener">La Nación ↗</a>), pero la chicana explica el ${F.pct1(R.pap_pct_de_burla)} de todo lo codificado como “burla y chicana”.`;
+  const pmax = d3.max(D.papelito, (p) => p.ic_hi);
+  $('#papBars').innerHTML = D.papelito.map((p) => `<div class="hb"><span class="lab">${esc(p.segmento)}</span><span class="tr"><i style="width:${(100 * p.pct) / pmax}%"></i><span class="ci" style="left:${(100 * p.ic_lo) / pmax}%;width:${(100 * (p.ic_hi - p.ic_lo)) / pmax}%"></span></span><span class="val">${F.pct1(p.pct)}</span></div>`).join('');
+
   // ------------------------------------------------ momentos
   const conv = D.conversaciones.slice().sort((a, b) => (a.post_fecha < b.post_fecha ? -1 : 1));
   const drawMom = () => {
@@ -304,7 +309,8 @@ function init(D) {
     `<b>Los comentarios de los medios son los más duros:</b> ${F.pct1(SEG.ig_medios.pct_neg)} de negativos en Instagram de medios, ${F.pct1(SEG.youtube.pct_neg)} en YouTube y ${F.pct1(SEG.tiktok.pct_neg)} en TikTok, frente a ${F.pct1(SEG.ig_propio.pct_neg)} en su Instagram.`,
     `<b>Facebook es más duro que Instagram:</b> en los mismos ${R.par_n} posts, ${F.pct1(R.par_fb_neg)} de negativos contra ${F.pct1(R.par_ig_neg)}. En X la crítica es reciente: ${R.x_desde_neg} negativos y ${R.x_desde_pos} positivos desde el 28/11; antes, ${R.x_antes_neg} y ${R.x_antes_pos}.`,
     `<b>Meses con más negativos en su comunidad:</b> ${peores.map((m) => `${mesTxt(m.mes)} ${F.pct1(m.pct_neg)} (IC ${F.num1(m.neg_lo)}–${F.num1(m.neg_hi)})`).join(', ')}. Los intervalos son amplios porque cada mes tiene pocos posts.`,
-    `<b>La crítica tiene forma:</b> en su comunidad domina "${esc(negCom.etiqueta)}" (${F.pct1(negCom.pct)} de los negativos); afuera pesan ${negExt.map((m) => `"${esc(m.etiqueta)}" (${F.pct1(m.pct)})`).join(' y ')}.`,
+    `<b>La crítica tiene nombre, “papelito”:</b> ${F.pct1(R.pap_pct)} de los comentarios negativos lo chicanea con la final del TC 2024, de ${F.pct1(d3.min(D.papelito, (p) => p.pct))} a ${F.pct1(d3.max(D.papelito, (p) => p.pct))} según la plataforma. Es un estigma que lo sigue a todas partes y que una marca heredaría.`,
+    `<b>Otros motivos de crítica:</b> afuera pesan ${negExt.map((m) => `"${esc(m.etiqueta)}" (${F.pct1(m.pct)})`).join(' y ')}.`,
     `<b>Conducta y exposición:</b> 2 sanciones u órdenes por maniobras en 2025, cruces públicos con Werner y Canapino, X protegida (${F.int(D.plataformas[2].seguidores)} seguidores) y retiro de los programas de automovilismo desde feb-2026.`,
   ].map((t) => `<li>${t}</li>`).join('');
   $('#dRec').innerHTML = [
@@ -313,6 +319,7 @@ function init(D) {
     '<b>Blindar las fechas de definición:</b> el riesgo se concentra en ventanas identificables. Pausar activaciones de marca y tener mensajes acordados para esos días.',
     '<b>Contrato con cláusulas de conducta y comunicación:</b> los picos siguen a declaraciones, reclamos a comisarios y reacciones de su entorno.',
     '<b>Confirmar marca y equipo 2027:</b> en 2026 estuvo asociado a BMW, Volkswagen y Toyota (según la prensa).',
+    '<b>Trabajar el estigma “papelito” antes de activar:</b> es la chicana más repetida en todas las plataformas. Conviene una narrativa propia sobre el título 2024, acordada con su entorno, antes de asociar la marca.',
     '<b>Validar la clasificación con una persona:</b> hay una planilla de 200 comentarios al azar para codificar a ciegas y medir la exactitud del modelo.',
   ].map((t) => `<li>${t}</li>`).join('');
   $('#verdict').innerHTML = `<span class="lab">Veredicto</span>La percepción de imagen negativa es correcta solo en parte. Su comunidad sigue siendo favorable (neto ${F.num1(SEG.ig_propio.neto)} puntos en Instagram) y los negativos no aumentaron, pero <b>el entusiasmo bajó</b>: los positivos cayeron ${F.num1(-R.anual_pos_diff)} puntos de 2025 a 2026. El público general del automovilismo lo valora en tiempos normales y <b>se da vuelta en cada conflicto</b> (${F.pct1(R.ext_conf_neg)} de negativos en esas ventanas). Para una marca que habla al público general, ese es el riesgo real: acotado y predecible, gestionable con contrato, calendario y comunicación. Conviene seguir de cerca la tendencia de los positivos.`;

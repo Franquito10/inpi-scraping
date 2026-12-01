@@ -240,3 +240,10 @@ svg text{paint-order:stroke;stroke-linejoin:round}
 .vis-stats .mini .v{color:#fff}
 .vis-stats .mini .l{color:var(--asf-mute)}
 @media (max-width:600px){.vis-bars .hb{grid-template-columns:minmax(110px,150px) 1fr 52px}.vis-stats{grid-template-columns:1fr}}
+
+/* papelito */
+.pap{margin-top:24px;border-left:4px solid var(--neg)}
+.pap-head{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start;margin-bottom:14px}
+.pap-txt{margin:0;font-size:15px;color:var(--mute);max-width:75ch}
+.pap .hb .tr i{background:var(--neg)}
+@media (max-width:600px){.pap-head{grid-template-columns:1fr}}
