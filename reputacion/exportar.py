@@ -1,4 +1,5 @@
 """Compila todos los resultados en site/data.json (agregados y comentarios anonimizados)."""
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
@@ -107,7 +108,7 @@ def main():
     seg_muestra = E.muestra_seguidores()
     senales = E.senales_comentarios(it)
     reac, n_fb = E.fb_reacciones()
-    bench = E.benchmark()
+    bench, bench_posts = E.benchmark_detalle()
     fb_pag = (E._load("fb_pagina") or [{}])[0]
     xperf = (E._load("x_perfil") or [{}])[0].get("user", {})
     sb = (E._load("socialblade") or [{}])[0]
@@ -135,6 +136,7 @@ def main():
         if not (p.get("isBusinessAccount") or cat):
             continue
         marcas.append({"cuenta": "@" + u, "nombre": p.get("fullName"), "posts": len(fechas),
+                       "familia": E.FAMILIAS_MARCA.get(u, p.get("fullName")),
                        "seguidores": p.get("followersCount"), "verificada": bool(p.get("verified")),
                        "primera": min(fechas), "ultima": max(fechas)})
     marcas = sorted(marcas, key=lambda m: -m["posts"])
@@ -145,6 +147,37 @@ def main():
     c["texto"] = c["texto"].map(E.anonimizar)
     coment = c[["seg", "grupo", "plataforma", "fecha", "s", "m", "texto", "likes"]].sort_values("fecha", ascending=False)
     coment["motivo"] = coment["m"].map(E.MOTIVO_TXT)
+
+    Pall2 = E.nivel_post(it)
+    piezas = Pall2[Pall2["seg"].isin(["ig_terceros", "ig_medios", "youtube", "tiktok"])].copy()
+    meta_url = pd.concat([N.posts_instagram(), N.externos()[0]]).drop_duplicates("post_id").set_index("post_id")["url"]
+    piezas["url"] = piezas["post_id"].map(lambda i: meta_url.get(i, ""))
+    piezas["conflicto"] = False
+    for a_, b_ in E.VENTANAS_CONFLICTO:
+        piezas.loc[(piezas["post_fecha"] >= pd.Timestamp(a_, tz="UTC")) & (piezas["post_fecha"] <= pd.Timestamp(b_, tz="UTC")), "conflicto"] = True
+    piezas = piezas.assign(p_pos=(100 * piezas["p_pos"]).round(1), p_neg=(100 * piezas["p_neg"]).round(1))[
+        ["seg", "cuenta", "post_fecha", "n", "pos", "neg", "p_pos", "p_neg", "conflicto", "url"]].sort_values("post_fecha")
+    base = it.copy()
+    conteos = base.groupby("seg").agg(recolectados=("comentario_id", "size"),
+                                      spam=("m", lambda m: int((m == "spam_bot").sum())),
+                                      no_relevantes=("relevante", lambda r: int((r == False).sum())),
+                                      validos=("valido", "sum"),
+                                      por_regla=("metodo", lambda m: int((m == "regla").sum())),
+                                      por_modelo=("metodo", lambda m: int((m == "llm").sum()))).reset_index()
+    conteos["segmento"] = conteos["seg"].map(E.SEGMENTOS)
+    aud = base[["comentario_id", "seg", "plataforma", "post_id", "fecha", "s", "m", "metodo", "valido", "likes", "texto"]].copy()
+    aud["id"] = aud["comentario_id"].map(lambda i: hashlib.sha1(str(i).encode()).hexdigest()[:12])
+    aud["largo"] = aud["texto"].str.len()
+    aud["likes"] = pd.to_numeric(aud["likes"], errors="coerce").fillna(0).astype(int)
+    aud["fecha"] = aud["fecha"].dt.strftime("%Y-%m-%d")
+    aud[["id", "seg", "plataforma", "post_id", "fecha", "s", "m", "metodo", "valido", "likes", "largo"]].to_csv(SITE / "auditoria.csv", index=False)
+    VAL = Path(__file__).parent / "validacion"
+    VAL.mkdir(exist_ok=True)
+    muestra = base[base["valido"]].sample(200, random_state=99).copy()
+    muestra["id"] = muestra["comentario_id"].map(lambda i: hashlib.sha1(str(i).encode()).hexdigest()[:12])
+    muestra["texto"] = muestra["texto"].map(E.anonimizar)
+    muestra.assign(sentimiento_humano="", motivo_humano="")[["id", "plataforma", "seg", "texto", "sentimiento_humano", "motivo_humano"]].to_csv(VAL / "validacion_humana_200.csv", index=False)
+    muestra[["id", "s", "m"]].rename(columns={"s": "sentimiento_modelo", "m": "motivo_modelo"}).to_csv(VAL / "clave_modelo_200.csv", index=False)
 
     resumen = {
         "fecha_corte": "2026-12-01", "periodo": "01/01/2025 – 01/12/2026",
@@ -157,6 +190,9 @@ def main():
         "posts_con_sentimiento": int((P["seg"] == "ig_propio").sum()),
         **{f"x_{k}": val for k, val in x_op.items()}, **lg, **kap, **cal_extra, **seg_muestra, **senales,
         **{f"ext_{k}": val for k, val in kap_ext.items()}, **{f"vis_{k}": val for k, val in vis.items()},
+        **{f"anual_{k}": val for k, val in E.cambio_anual(it).items()}, **E.tendencia_post(it),
+        **E.fb_vs_ig_pareado(it), **E.x_por_periodo(it),
+        "marcas_cuentas": len(marcas), "marcas_familias": len({m["familia"] for m in marcas}),
         **ext_agg, **{f"ext_{k}": val for k, val in E.externo_por_conflicto(it).items()},
         "ext_textos": int(it["seg"].isin(["ig_medios", "youtube", "tiktok"]).sum()),
         "ext_piezas": int(it[it["seg"].isin(["ig_medios", "youtube", "tiktok"])]["post_id"].nunique()),
@@ -164,7 +200,8 @@ def main():
     data = {"resumen": resumen, "segmentos": registros(seg), "mensual": registros(men),
             "x_mensual": registros(xm), "motivos": registros(motivos), "publicaciones": registros(pub),
             "trimestres": registros(trim), "conversaciones": registros(prof), "calidad": registros(cal),
-            "reacciones_fb": registros(reac), "benchmark": registros(bench), "plataformas": limpiar(plataformas),
+            "reacciones_fb": registros(reac), "benchmark": registros(bench),
+            "benchmark_posts": registros(bench_posts), "piezas_externas": registros(piezas), "conteos": registros(conteos), "plataformas": limpiar(plataformas),
             "marcas": limpiar(marcas), "hitos": HITOS, "comentarios": registros(coment),
             "generado": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
     (SITE / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

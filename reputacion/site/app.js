@@ -47,9 +47,9 @@ function init(D) {
     {l: 'Textos analizados', v: F.int(R.textos_validos), d: 'comentarios y tweets'},
     {l: 'Positivos en su Instagram', v: F.pct1(SEG.ig_propio.pct_pos), d: `IC ${F.num1(SEG.ig_propio.ic_pos_lo)}–${F.num1(SEG.ig_propio.ic_pos_hi)} %`, c: '#2fd98a'},
     {l: 'Negativos en su Instagram', v: F.pct1(SEG.ig_propio.pct_neg), d: `IC ${F.num1(SEG.ig_propio.ic_neg_lo)}–${F.num1(SEG.ig_propio.ic_neg_hi)} %`, c: '#ff4d5e'},
-    {l: 'Seguidores (IG + FB + X)', v: F.k(R.seguidores_total), d: `${F.int(D.plataformas[0].seguidores)} en Instagram`},
+    {l: 'Positivos por post 2025 → 2026', v: `${F.num1(R.anual_pos_2025)} → ${F.num1(R.anual_pos_2026)}`, d: `${F.num1(R.anual_pos_diff)} pts · IC ${F.num1(R.anual_pos_diff_lo)} a ${F.num1(R.anual_pos_diff_hi)} · ${F.p(R.anual_pos_p)}`, c: '#ffd60a'},
     {l: 'Engagement mediano', v: F.pct2(R.er_mediana), d: `${R.posts_propios_analizados} posts · SocialBlade ${R.grado_socialblade}`},
-    {l: 'Cuentas sospechosas', v: F.pct1(calSos.pct), d: `muestra de ${calSos.muestra} comentaristas`},
+    {l: 'Comentaristas sospechosos', v: F.pct1(calSos.pct), d: `muestra al azar de ${calSos.muestra} cuentas`},
   ];
   $('#kpis').innerHTML = kpis.map((k) => `<div class="kpi"><div class="l">${esc(k.l)}</div><div class="v"${k.c ? ` style="color:${k.c}"` : ''}>${esc(k.v)}</div><div class="d">${esc(k.d)}</div></div>`).join('');
 
@@ -138,10 +138,14 @@ function init(D) {
         <div class="p" style="width:${pos}%"><span>${F.pct1(pos)}</span></div><div class="z" style="width:${neu}%"><span>${F.pct1(neu)}</span></div><div class="n" style="width:${neg}%"><span>${F.pct1(neg)}</span></div></div>
       <div class="sb-ci"><i class="p" style="left:${s.ic_pos_lo}%;width:${s.ic_pos_hi - s.ic_pos_lo}%"></i><i class="n" style="left:${100 - s.ic_neg_hi}%;width:${s.ic_neg_hi - s.ic_neg_lo}%"></i></div></div>`;
   }).join('');
-  const vsIg = [['fb_propio', 'Facebook propio'], ['ig_terceros', 'ACTC/APAT'], ['x', 'X'], ['ig_medios', 'IG de medios'], ['youtube', 'YouTube'], ['tiktok', 'TikTok']]
-    .filter(([k]) => R['or_neg_' + k + '_vs_ig'] != null)
-    .map(([k, n]) => `${n} ${F.x2(R['or_neg_' + k + '_vs_ig'])} (${F.p(R['p_' + k + '_vs_ig'])})`).join(' · ');
-  $('#segNote').innerHTML = `Verde: positivos · gris: neutros · rojo: negativos. En cuentas y videos es el promedio por publicación; en X, la proporción de tweets. Chances de un comentario negativo frente a su Instagram: ${vsIg}.`;
+  const statRows = [
+    {v: F.x2(R.par_or), c: 'neg-t', t: `En los mismos ${R.par_n} posts publicados en las dos redes, Facebook tiene ${F.pct1(R.par_fb_neg)} de comentarios negativos y su Instagram ${F.pct1(R.par_ig_neg)} (${F.p(R.par_p)}, Wilcoxon). Chances de negativo ${F.x2(R.par_or)}.`},
+    {v: F.pct1(R.ext_conf_neg), c: 'neg-t', t: `de negativos en el público externo durante las 3 polémicas del período (${R.ext_conf_piezas} piezas; IC 95 % ${F.num1(R.ext_conf_neg_lo)}–${F.num1(R.ext_conf_neg_hi)} %). Fuera de esas ventanas: ${F.pct1(R.ext_normal_neg)} (${R.ext_normal_piezas} piezas).`},
+    {v: `${R.x_desde_neg} vs ${R.x_desde_pos}`, c: '', t: `negativos contra positivos en X desde el 28/11 (${F.int(R.x_desde_n)} tweets). Antes de esa fecha: ${R.x_antes_neg} contra ${R.x_antes_pos} en ${F.int(R.x_antes_n)} tweets. La crítica en X es de los últimos días.`},
+    {v: `${F.num1(R.anual_pos_diff)} pts`, c: '', t: `cayeron los positivos por publicación de 2025 a 2026 (IC ${F.num1(R.anual_pos_diff_lo)} a ${F.num1(R.anual_pos_diff_hi)}; ${F.p(R.anual_pos_p)}). Los negativos no cambiaron (${F.pct1(R.anual_neg_2025)} → ${F.pct1(R.anual_neg_2026)}; ${F.p(R.anual_neg_p)}): <b>el apoyo se enfrió, no se volvió crítica.</b>`},
+  ];
+  $('#statStack').innerHTML = statRows.map((s) => `<div class="stat-row"><div class="big ${s.c}">${esc(s.v)}</div><p>${s.t}</p></div>`).join('');
+  $('#segNote').innerHTML = 'Verde: positivos · gris: neutros · rojo: negativos. En cuentas y videos es el promedio por publicación (cada post pesa lo mismo); en X, la proporción de tweets. Las piezas de medios, YouTube y TikTok se eligieron por búsqueda y muchas son de momentos de conflicto.';
   // ------------------------------------------------ sesgo de visibilidad
   const visRows = [
     {l: 'Comentarios de esta semana en sus cuentas (29/11–1/12)', v: R.vis_hoy_neg, lo: R.vis_hoy_lo, hi: R.vis_hoy_hi, d: `${F.int(R.vis_hoy_n)} comentarios`},
@@ -217,8 +221,12 @@ function init(D) {
   // ------------------------------------------------ comunidad
   $('#plataformas').innerHTML = D.plataformas.map((p) => `<div class="pcard${p.estado.startsWith('Protegida') ? ' lock' : ''}"><span class="red">${esc(p.red)} <span class="e">${esc(p.cuenta)}</span></span><span class="v">${F.int(p.seguidores)}</span><span class="e">seguidores · ${esc(p.estado)}${p.publicaciones_periodo ? ` · ${F.int(p.publicaciones_periodo)} posts en el período` : ''}</span></div>`).join('');
   const bmax = d3.max(D.benchmark, (b) => b.er_mediana);
-  $('#bench').innerHTML = D.benchmark.map((b) => `<div class="hb${b.es_santero ? ' me' : ''}"><span class="lab">${esc(b.piloto)}</span><span class="tr"><i style="width:${(100 * b.er_mediana) / bmax}%"></i></span><span class="val">${F.pct2(b.er_mediana)}</span></div>`).join('') +
-    `<p class="note">Seguidores: ${D.benchmark.map((b) => `${esc(b.piloto.split(' ').pop())} ${F.k(b.seguidores)}`).join(' · ')}.</p>`;
+  const bm = d3.max(D.benchmark, (b) => b.er_hi);
+  const sb = D.benchmark.find((b) => b.es_santero);
+  const empate = D.benchmark.filter((b) => !b.es_santero && b.er_hi >= sb.er_lo).map((b) => b.piloto);
+  const debajo = D.benchmark.filter((b) => !b.es_santero && b.er_hi < sb.er_lo).map((b) => b.piloto);
+  $('#bench').innerHTML = D.benchmark.map((b) => `<div class="hb${b.es_santero ? ' me' : ''}"><span class="lab">${esc(b.piloto)}</span><span class="tr"><i style="width:${(100 * b.er_mediana) / bm}%"></i><span class="ci" style="left:${(100 * b.er_lo) / bm}%;width:${(100 * (b.er_hi - b.er_lo)) / bm}%"></span></span><span class="val">${F.pct2(b.er_mediana)}</span></div>`).join('') +
+    `<p class="note">Santero no se diferencia estadísticamente de ${esc(empate.join(' ni de '))}; sí supera a ${esc(debajo.join(' y '))}. Sus 12 posts medidos son del ${fecha(sb.desde)} al ${fecha(sb.hasta)}; en sus ${R.posts_propios_analizados} posts del período la mediana es ${F.pct2(R.er_mediana)}.</p>`;
   const drawQ = () => {
     const el = $('#trimestres'); const W = el.clientWidth, H = el.clientHeight;
     const m = {t: 22, r: 6, b: 26, l: 6};
@@ -279,20 +287,23 @@ function init(D) {
   // ------------------------------------------------ decision
   const feb = D.mensual.find((m) => m.mes === '2026-02'), nov = D.mensual.find((m) => m.mes === '2026-11');
   const benchS = D.benchmark.find((b) => b.es_santero), rank = D.benchmark.slice().sort((a, b) => b.er_mediana - a.er_mediana).findIndex((b) => b.es_santero) + 1;
-  const top3 = D.marcas.filter((m) => m.verificada).slice(0, 4).map((m) => m.nombre.split('|')[0].trim()).join(', ');
+  const top3 = [...new Set(D.marcas.filter((m) => m.verificada).map((m) => String(m.familia).split('|')[0].trim()))].slice(0, 4).join(', ');
   const negCom = D.motivos.filter((m) => m.grupo === 'comunidad' && m.sentimiento === 'neg').sort((a, b) => b.n - a.n)[0];
   const negExt = D.motivos.filter((m) => m.grupo === 'externo' && m.sentimiento === 'neg').sort((a, b) => b.n - a.n).slice(1, 3);
   $('#dPos').innerHTML = [
     `<b>Comunidad favorable:</b> ${F.pct1(SEG.ig_propio.pct_pos)} de comentarios positivos contra ${F.pct1(SEG.ig_propio.pct_neg)} negativos por publicación en Instagram (${SEG.ig_propio.unidades} posts).`,
-    `<b>Engagement de primer nivel:</b> ${F.pct2(benchS.er_mediana)}, ${rank}° de ${D.benchmark.length} pilotos comparados. Mediana de ${F.int(R.vistas_mediana_video)} vistas por video.`,
-    `<b>Audiencia auténtica:</b> ${F.pct1(calSos.pct)} de cuentas sospechosas y ${F.pct1(R.pct_spam_bot)} de spam. No hay señales de compra de interacción.`,
-    `<b>Ya trabaja con marcas:</b> ${D.marcas.length} cuentas comerciales etiquetadas en el período, entre ellas ${esc(top3)}.`,
-    `<b>Sin deterioro estructural:</b> la tendencia de negatividad en su comunidad no es significativa (${F.p(R.p_tendencia_comunidad)}).`,
+    `<b>Engagement en el grupo de punta:</b> ${F.pct2(benchS.er_mediana)} en sus últimos 12 posts, estadísticamente empatado con ${esc(empate.join(' y '))}. Mediana de ${F.pct2(R.er_mediana)} en sus ${R.posts_propios_analizados} posts y ${F.int(R.vistas_mediana_video)} vistas por video.`,
+    `<b>Comentaristas auténticos:</b> ${F.pct1(calSos.pct)} de cuentas sospechosas y ${F.pct1(R.pct_spam_bot)} de spam entre quienes comentan. Likes y seguidores no se pudieron auditar.`,
+    `<b>Ya trabaja con marcas:</b> etiqueta a ${R.marcas_familias} marcas (${R.marcas_cuentas} cuentas) en sus posts, entre ellas ${esc(top3)}.`,
+    `<b>Negativos estables:</b> no se detectó aumento (${F.pct1(R.anual_neg_2025)} en 2025 y ${F.pct1(R.anual_neg_2026)} en 2026 por publicación; ${F.p(R.tend_p_neg)} con cada post pesando igual).`,
   ].map((t) => `<li>${t}</li>`).join('');
+  const peores = D.mensual.slice().sort((x, y) => y.pct_neg - x.pct_neg).slice(0, 3);
   $('#dNeg').innerHTML = [
+    `<b>El apoyo se enfrió:</b> los positivos por publicación bajaron de ${F.pct1(R.anual_pos_2025)} (2025) a ${F.pct1(R.anual_pos_2026)} (2026), ${F.num1(R.anual_pos_diff)} puntos (IC ${F.num1(R.anual_pos_diff_lo)} a ${F.num1(R.anual_pos_diff_hi)}; ${F.p(R.anual_pos_p)}).`,
     `<b>El público general se da vuelta en los conflictos:</b> en medios, YouTube, TikTok y ACTC/APAT, ${F.pct1(R.ext_conf_neg)} de negativos contra ${F.pct1(R.ext_conf_pos)} de positivos durante las 3 polémicas del período. En tiempos normales: ${F.pct1(R.ext_normal_neg)} contra ${F.pct1(R.ext_normal_pos)}.`,
     `<b>Los comentarios de los medios son los más duros:</b> ${F.pct1(SEG.ig_medios.pct_neg)} de negativos en Instagram de medios, ${F.pct1(SEG.youtube.pct_neg)} en YouTube y ${F.pct1(SEG.tiktok.pct_neg)} en TikTok, frente a ${F.pct1(SEG.ig_propio.pct_neg)} en su Instagram.`,
-    `<b>Facebook y X también son hostiles:</b> ${F.pct1(SEG.fb_propio.pct_neg)} de negativos en su Facebook; en X, ${F.pct1(R.x_neg_de_opinion)} de los tweets con opinión son negativos.`,
+    `<b>Facebook es más duro que Instagram:</b> en los mismos ${R.par_n} posts, ${F.pct1(R.par_fb_neg)} de negativos contra ${F.pct1(R.par_ig_neg)}. En X la crítica es reciente: ${R.x_desde_neg} negativos y ${R.x_desde_pos} positivos desde el 28/11; antes, ${R.x_antes_neg} y ${R.x_antes_pos}.`,
+    `<b>Meses con más negativos en su comunidad:</b> ${peores.map((m) => `${mesTxt(m.mes)} ${F.pct1(m.pct_neg)} (IC ${F.num1(m.neg_lo)}–${F.num1(m.neg_hi)})`).join(', ')}. Los intervalos son amplios porque cada mes tiene pocos posts.`,
     `<b>La crítica tiene forma:</b> en su comunidad domina "${esc(negCom.etiqueta)}" (${F.pct1(negCom.pct)} de los negativos); afuera pesan ${negExt.map((m) => `"${esc(m.etiqueta)}" (${F.pct1(m.pct)})`).join(' y ')}.`,
     `<b>Conducta y exposición:</b> 2 sanciones u órdenes por maniobras en 2025, cruces públicos con Werner y Canapino, X protegida (${F.int(D.plataformas[2].seguidores)} seguidores) y retiro de los programas de automovilismo desde feb-2026.`,
   ].map((t) => `<li>${t}</li>`).join('');
@@ -302,30 +313,31 @@ function init(D) {
     '<b>Blindar las fechas de definición:</b> el riesgo se concentra en ventanas identificables. Pausar activaciones de marca y tener mensajes acordados para esos días.',
     '<b>Contrato con cláusulas de conducta y comunicación:</b> los picos siguen a declaraciones, reclamos a comisarios y reacciones de su entorno.',
     '<b>Confirmar marca y equipo 2027:</b> en 2026 estuvo asociado a BMW, Volkswagen y Toyota (según la prensa).',
+    '<b>Validar la clasificación con una persona:</b> hay una planilla de 200 comentarios al azar para codificar a ciegas y medir la exactitud del modelo.',
   ].map((t) => `<li>${t}</li>`).join('');
-  $('#verdict').innerHTML = `<span class="lab">Veredicto</span>La percepción de imagen negativa es correcta solo en parte. Su comunidad es grande, real y claramente favorable (neto ${F.num1(SEG.ig_propio.neto)} puntos en Instagram, sin tendencia de deterioro). El público general del automovilismo lo valora en tiempos normales, pero <b>se da vuelta en cada conflicto</b>: ${F.pct1(R.ext_conf_neg)} de comentarios negativos en esas ventanas. Para una marca que habla al público general, ese es el riesgo real. Es acotado y predecible, y se gestiona con contrato, calendario y comunicación.`;
+  $('#verdict').innerHTML = `<span class="lab">Veredicto</span>La percepción de imagen negativa es correcta solo en parte. Su comunidad sigue siendo favorable (neto ${F.num1(SEG.ig_propio.neto)} puntos en Instagram) y los negativos no aumentaron, pero <b>el entusiasmo bajó</b>: los positivos cayeron ${F.num1(-R.anual_pos_diff)} puntos de 2025 a 2026. El público general del automovilismo lo valora en tiempos normales y <b>se da vuelta en cada conflicto</b> (${F.pct1(R.ext_conf_neg)} de negativos en esas ventanas). Para una marca que habla al público general, ese es el riesgo real: acotado y predecible, gestionable con contrato, calendario y comunicación. Conviene seguir de cerca la tendencia de los positivos.`;
 
   // ------------------------------------------------ metodo
   const met = [
     {v: F.int(R.textos_recolectados), p: `textos recolectados en Instagram, Facebook y X (${R.spam_descartado} descartados por spam).`},
-    {v: `κ = ${F.num2(R.kappa)}`, p: `Acuerdo entre dos codificaciones independientes sobre ${R.n_fiab} textos al azar (IC 95 % ${F.num2(R.kappa_lo)}–${F.num2(R.kappa_hi)}; ${F.pct1(R.acuerdo_pct)} de coincidencia).`},
-    {v: `κ = ${F.num2(R.ext_kappa)}`, p: `Misma prueba de acuerdo sobre ${R.ext_n_fiab} comentarios de medios, YouTube y TikTok (IC 95 % ${F.num2(R.ext_kappa_lo)}–${F.num2(R.ext_kappa_hi)}).`},
+    {v: `κ = ${F.num2(R.kappa)}`, p: `Acuerdo entre dos pasadas independientes de un modelo de lenguaje sobre ${R.n_fiab} textos al azar (IC 95 % ${F.num2(R.kappa_lo)}–${F.num2(R.kappa_hi)}). Mide consistencia, no exactitud: la validación humana está pendiente.`},
+    {v: `κ = ${F.num2(R.ext_kappa)}`, p: `Misma prueba de consistencia sobre ${R.ext_n_fiab} comentarios de medios, YouTube y TikTok (IC 95 % ${F.num2(R.ext_kappa_lo)}–${F.num2(R.ext_kappa_hi)}).`},
     {v: 'IC 95 %', p: 'Wilson para proporciones; bootstrap por publicación (4.000 réplicas) para promedios.'},
-    {v: 'Logit robusto', p: 'Regresión logística con errores agrupados por publicación para tendencias y comparación entre públicos.'},
+    {v: 'Por publicación', p: `Cada post pesa lo mismo, para no sobrerrepresentar los polémicos. Tendencias con GLM binomial sobre ${R.tend_posts} publicaciones.`},
     {v: F.int(R.posts_propios_analizados), p: 'publicaciones propias de Instagram del período, con likes, comentarios y vistas.'},
     {v: F.int(R.cuentas_muestra), p: 'perfiles de comentaristas elegidos al azar (semilla fija) para medir autenticidad.'},
     {v: F.int(R.ext_textos), p: 'comentarios del público externo ampliado: medios en Instagram, YouTube y TikTok.'},
   ];
   $('#metodoGrid').innerHTML = met.map((m) => `<div class="m"><div class="v">${esc(m.v)}</div><p>${esc(m.p)}</p></div>`).join('');
   $('#limites').innerHTML = [
-    'Su cuenta de X está protegida: solo se analizan menciones y respuestas de terceros.',
-    `El público externo ampliado (${F.int(R.ext_textos)} comentarios en ${R.ext_piezas} piezas de medios en Instagram, YouTube y TikTok) se eligió por búsqueda y cubre los momentos clave; no es exhaustivo. YouTube no da fecha exacta de cada comentario.`,
-    'Las respuestas dentro de los hilos de comentarios no se descargaron.',
-    'Los comentarios completos se tomaron de los posts con más conversación y de los hitos. Por eso las estimaciones principales promedian por publicación, para no sobrerrepresentar las polémicas.',
-    'Instagram expone sin login solo una parte de los seguidores: la muestra de seguidores (n = ' + R.seguidores_muestra + ') es indicativa. La autenticidad se mide sobre todo en quienes comentan.',
-    'No hay historial público de seguidores (SocialBlade no lo expone para esta cuenta), así que no se mide el crecimiento mes a mes.',
-    'Los hechos de prensa salen de un relevamiento de medios argentinos con enlace a cada nota. Conviene releer las citas textuales en la fuente original antes de usarlas en un documento formal.',
-    'La clasificación de sentimiento la hizo un modelo de lenguaje con un libro de códigos fijo, validada con doble codificación ciega.',
+    'La clasificación la hizo un modelo de lenguaje con un libro de códigos fijo. Las dos pasadas independientes miden consistencia, no exactitud: falta validarla con una persona (planilla de 200 comentarios lista para codificar a ciegas).',
+    'Likes y seguidores no se auditaron porque Instagram no los expone sin login. La autenticidad se mide en quienes comentan (n = ' + R.cuentas_muestra + ') y en una muestra chica de seguidores (n = ' + R.seguidores_muestra + ').',
+    'Su cuenta de X está protegida: solo se analizan menciones y respuestas de terceros. La mayor parte de los tweets con opinión es de los últimos días (desde el 28/11).',
+    `El público externo ampliado (${F.int(R.ext_textos)} comentarios en ${R.ext_piezas} piezas de medios en Instagram, YouTube y TikTok) se eligió por búsqueda y no es exhaustivo. Muchas piezas son de momentos de conflicto, por eso se muestran separadas. YouTube no da la fecha exacta de cada comentario.`,
+    'Los comentarios completos se tomaron de los posts con más conversación y de los hitos. Por eso las estimaciones promedian por publicación y la comparación Facebook–Instagram usa los mismos posts en las dos redes.',
+    'El benchmark de engagement usa los últimos 12 posts de cada piloto: es una foto del último mes, no del período completo.',
+    'Las respuestas dentro de los hilos de comentarios no se descargaron, y no hay historial público de seguidores para medir crecimiento.',
+    'Los hechos de prensa salen de un relevamiento de medios argentinos con enlace a cada nota. Conviene releer las citas textuales en la fuente antes de usarlas en un documento formal.',
   ].map((t) => `<li>${esc(t)}</li>`).join('');
 
   // nav activa

@@ -31,7 +31,7 @@
       <div>
         <p class="kicker">Julián Santero · Due diligence para patrocinio 2027 · Datos públicos del <span data-k="resumen.periodo"></span></p>
         <h1>Su comunidad lo respalda; el público general se da vuelta en cada conflicto</h1>
-        <p class="lead">En una publicación típica de su Instagram, el <b class="pos-t" data-k="seg.ig_propio.pct_pos" data-f="pct1"></b> de los comentarios es positivo y el <b class="neg-t" data-k="seg.ig_propio.pct_neg" data-f="pct1"></b> negativo. Afuera, en medios, YouTube y TikTok, el balance también es positivo en tiempos normales (<b class="pos-t" data-k="resumen.ext_normal_pos" data-f="pct1"></b> contra <b class="neg-t" data-k="resumen.ext_normal_neg" data-f="pct1"></b>), pero en las polémicas se invierte: <b class="neg-t" data-k="resumen.ext_conf_neg" data-f="pct1"></b> negativo contra <b class="pos-t" data-k="resumen.ext_conf_pos" data-f="pct1"></b> positivo.</p>
+        <p class="lead">En una publicación típica de su Instagram, el <b class="pos-t" data-k="seg.ig_propio.pct_pos" data-f="pct1"></b> de los comentarios es positivo y el <b class="neg-t" data-k="seg.ig_propio.pct_neg" data-f="pct1"></b> negativo. Pero el apoyo se enfrió: los positivos bajaron de <b data-k="resumen.anual_pos_2025" data-f="pct1"></b> en 2025 a <b data-k="resumen.anual_pos_2026" data-f="pct1"></b> en 2026, sin que subieran los negativos. Afuera, en medios, YouTube y TikTok, el balance es positivo en tiempos normales y se invierte en las polémicas: <b class="neg-t" data-k="resumen.ext_conf_neg" data-f="pct1"></b> negativo contra <b class="pos-t" data-k="resumen.ext_conf_pos" data-f="pct1"></b> positivo.</p>
       </div>
       <div class="kpis" id="kpis"></div>
     </div>
@@ -67,24 +67,7 @@
         <div id="segBars" class="segbars"></div>
         <p class="note" id="segNote"></p>
       </div>
-      <div class="panel stat-stack">
-        <div class="stat-row">
-          <div class="big neg-t" data-k="resumen.or_neg_fb_propio_vs_ig" data-f="x2"></div>
-          <p>Las chances de que un comentario sea negativo son <b data-k="resumen.or_neg_fb_propio_vs_ig" data-f="x2"></b> veces mayores en Facebook que en Instagram (<span data-k="resumen.p_fb_propio_vs_ig" data-f="p"></span>).</p>
-        </div>
-        <div class="stat-row">
-          <div class="big neg-t" data-k="resumen.ext_conf_neg" data-f="pct1"></div>
-          <p>de comentarios negativos en el público externo durante las 3 polémicas del período (<b data-k="resumen.ext_conf_piezas" data-f="int"></b> piezas; IC 95 % <span data-k="resumen.ext_conf_neg_lo" data-f="num1"></span>–<span data-k="resumen.ext_conf_neg_hi" data-f="num1"></span> %). Fuera de esas ventanas: <b data-k="resumen.ext_normal_neg" data-f="pct1"></b> (<span data-k="resumen.ext_normal_piezas" data-f="int"></span> piezas).</p>
-        </div>
-        <div class="stat-row">
-          <div class="big" data-k="resumen.x_neg_de_opinion" data-f="pct1"></div>
-          <p>En X, el <b data-k="resumen.x_pct_con_opinion" data-f="pct1"></b> de los tweets toma postura. De esos, el <b data-k="resumen.x_neg_de_opinion" data-f="pct1"></b> es negativo (IC 95 % <span data-k="resumen.x_ic_neg_op_lo" data-f="num1"></span>–<span data-k="resumen.x_ic_neg_op_hi" data-f="num1"></span> %).</p>
-        </div>
-        <div class="stat-row">
-          <div class="big" data-k="resumen.or_anual_comunidad" data-f="x2"></div>
-          <p>Variación anual de las chances de un comentario negativo en su comunidad (IC 95 % <span data-k="resumen.or_anual_lo" data-f="num2"></span>–<span data-k="resumen.or_anual_hi" data-f="num2"></span>; <span data-k="resumen.p_tendencia_comunidad" data-f="p"></span>). <b>No hay un deterioro estadísticamente significativo.</b></p>
-        </div>
-      </div>
+      <div class="panel stat-stack" id="statStack"></div>
     </div>
   </div>
 </section>
@@ -134,7 +117,7 @@
     <div class="grid-2">
       <div class="panel">
         <h3>Engagement frente a otros pilotos</h3>
-        <p class="sub">Mediana de (likes + comentarios) / seguidores en sus últimos 12 posts de Instagram.</p>
+        <p class="sub">Mediana de (likes + comentarios) / seguidores en los últimos 12 posts de cada uno, al 01/12/2026. Línea fina: IC 95 % (bootstrap).</p>
         <div id="bench" class="hbars"></div>
       </div>
       <div class="panel">
@@ -150,8 +133,8 @@
         <div class="waffle-wrap"><div id="waffle" class="waffle" role="img" aria-label="Distribución de reacciones de Facebook"></div><div id="waffleLeg" class="waffle-leg"></div></div>
       </div>
       <div class="panel">
-        <h3>Marcas que ya lo etiquetan</h3>
-        <p class="sub">Cuentas comerciales etiquetadas en 2 o más de sus posts del período.</p>
+        <h3>Marcas que él etiqueta</h3>
+        <p class="sub"><span data-k="resumen.marcas_cuentas" data-f="int"></span> cuentas comerciales de <span data-k="resumen.marcas_familias" data-f="int"></span> marcas, etiquetadas por él en 2 o más de sus posts del período.</p>
         <div id="marcas" class="marcas"></div>
       </div>
     </div>
@@ -160,8 +143,8 @@
 
 <section class="band" id="autenticidad">
   <div class="wrap">
-    <h2>Su audiencia es real: no hay señales de interacción comprada</h2>
-    <p class="intro">Muestra aleatoria de <b data-k="resumen.cuentas_muestra" data-f="int"></b> cuentas que le comentaron en 2025–2026, más el análisis de los <b data-k="resumen.comentarios_propios" data-f="int"></b> comentarios en sus cuentas.</p>
+    <h2>En quienes comentan no hay señales de interacción artificial</h2>
+    <p class="intro">Muestra aleatoria de <b data-k="resumen.cuentas_muestra" data-f="int"></b> cuentas que le comentaron en 2025–2026, más el análisis de los <b data-k="resumen.comentarios_propios" data-f="int"></b> comentarios en sus cuentas. Likes y seguidores no se pudieron auditar: Instagram no los expone sin login.</p>
     <div class="grid-2">
       <div class="panel">
         <h3>Señales de cuenta falsa en quienes comentan</h3>
@@ -221,7 +204,7 @@
       <summary>Límites del análisis</summary>
       <ul id="limites"></ul>
     </details>
-    <p class="foot">Datos generados el <span data-k="generado"></span>. Fuentes: Instagram, Facebook y X (vía Apify), SocialBlade y prensa argentina. Comentarios anonimizados.</p>
+    <p class="foot"><a href="auditoria.csv">Descargar la tabla de auditoría (CSV, una fila por texto, anonimizada)</a> para recalcular cualquier cifra. Datos generados el <span data-k="generado"></span>. Fuentes: Instagram, Facebook y X (vía Apify), SocialBlade y prensa argentina. Comentarios anonimizados.</p>
   </div>
 </section>
 </main>

@@ -491,3 +491,89 @@ def externo_por_conflicto(it):
         out.update({f"{pre}_piezas": len(d), f"{pre}_textos": int(d["n"].sum()), f"{pre}_pos": mp, f"{pre}_pos_lo": lp,
                     f"{pre}_pos_hi": hp, f"{pre}_neg": mn, f"{pre}_neg_lo": ln, f"{pre}_neg_hi": hn})
     return out
+
+
+# ------------------------------------------------ correcciones de la auditoria
+def cambio_anual(it, reps=4000):
+    """Positivos/negativos por publicacion propia de Instagram, 2025 vs 2026."""
+    P = nivel_post(it)
+    ig = P[P["seg"] == "ig_propio"].copy()
+    a = ig[ig["post_fecha"].dt.year == 2025]
+    b = ig[ig["post_fecha"].dt.year == 2026]
+    rng = np.random.default_rng(2026)
+    out = {"posts_2025": len(a), "posts_2026": len(b)}
+    for col, k in (("p_pos", "pos"), ("p_neg", "neg")):
+        d = [rng.choice(b[col], len(b)).mean() - rng.choice(a[col], len(a)).mean() for _ in range(reps)]
+        out.update({f"{k}_2025": r1(100 * a[col].mean()), f"{k}_2026": r1(100 * b[col].mean()),
+                    f"{k}_diff": r1(100 * (b[col].mean() - a[col].mean())),
+                    f"{k}_diff_lo": r1(100 * np.percentile(d, 2.5)), f"{k}_diff_hi": r1(100 * np.percentile(d, 97.5)),
+                    f"{k}_p": float(stats.mannwhitneyu(a[col], b[col]).pvalue)})
+    return out
+
+
+def tendencia_post(it):
+    """Tendencia con cada publicacion pesando 1 (GLM binomial sobre proporciones por post, errores robustos)."""
+    P = nivel_post(it)
+    c = P[P["seg"].isin(["ig_propio", "fb_propio"])].copy()
+    c["t"] = (c["post_fecha"] - INICIO).dt.days / 365.25
+    out = {"tend_posts": len(c)}
+    for col, k in (("p_neg", "neg"), ("p_pos", "pos")):
+        m = sm.GLM(c[col], sm.add_constant(c[["t"]]), family=sm.families.Binomial()).fit(cov_type="HC1")
+        lo, hi = np.exp(m.conf_int().loc["t"])
+        out.update({f"tend_or_{k}": round(float(np.exp(m.params["t"])), 2), f"tend_or_{k}_lo": round(float(lo), 2),
+                    f"tend_or_{k}_hi": round(float(hi), 2), f"tend_p_{k}": float(m.pvalues["t"])})
+    return out
+
+
+def fb_vs_ig_pareado(it):
+    """Mismos posts publicados en Facebook e Instagram (mismo dia y mismo inicio de texto)."""
+    P = nivel_post(it)
+    txt = pd.concat([N.posts_instagram(), N.posts_facebook()]).drop_duplicates("post_id").set_index("post_id")["texto"]
+    P["cap"] = P["post_id"].map(lambda i: str(txt.get(i, ""))[:30].strip().lower())
+    P["dia"] = P["post_fecha"].dt.strftime("%Y-%m-%d")
+    pares = P[P["seg"] == "fb_propio"].merge(P[P["seg"] == "ig_propio"], on=["dia", "cap"], suffixes=("_fb", "_ig"))
+    kf, nf = pares["neg_fb"].sum(), pares["n_fb"].sum()
+    ki, ni = pares["neg_ig"].sum(), pares["n_ig"].sum()
+    return {"par_n": len(pares), "par_fb_neg": r1(100 * pares["p_neg_fb"].mean()), "par_ig_neg": r1(100 * pares["p_neg_ig"].mean()),
+            "par_or": round(float((kf / (nf - kf)) / (ki / (ni - ki))), 2),
+            "par_p": float(stats.wilcoxon(pares["p_neg_fb"], pares["p_neg_ig"]).pvalue)}
+
+
+def x_por_periodo(it, corte="2026-11-28"):
+    x = it[it["valido"] & (it["seg"] == "x")]
+    a = x[x["fecha"] < pd.Timestamp(corte, tz="UTC")]
+    b = x[x["fecha"] >= pd.Timestamp(corte, tz="UTC")]
+    return {"x_antes_n": len(a), "x_antes_pos": int((a["s"] == "pos").sum()), "x_antes_neg": int((a["s"] == "neg").sum()),
+            "x_desde_n": len(b), "x_desde_pos": int((b["s"] == "pos").sum()), "x_desde_neg": int((b["s"] == "neg").sum())}
+
+
+def benchmark_detalle(reps=4000):
+    """Mediana de engagement de los ultimos 12 posts por piloto, con IC bootstrap, y los posts usados."""
+    rng = np.random.default_rng(7)
+    filas, posts = [], []
+    nombres = {"santerojulian": "Julián Santero", "mwernerok": "Mariano Werner", "facundoardusso": "Facundo Ardusso",
+               "agustincanapino": "Agustín Canapino", "mauriciolambiris": "Mauricio Lambiris"}
+    vistos = set()
+    for p in _load("ig_perfiles") + _load("ig_pares_perfiles"):
+        u = p.get("username")
+        if u not in nombres or u in vistos or not p.get("followersCount"):
+            continue
+        vistos.add(u)
+        lp = [x for x in (p.get("latestPosts") or []) if (x.get("likesCount") or -1) >= 0][:12]
+        er = np.array([((x.get("likesCount") or 0) + (x.get("commentsCount") or 0)) / p["followersCount"] * 100 for x in lp])
+        b = [np.median(rng.choice(er, len(er))) for _ in range(reps)]
+        fechas = sorted((x.get("timestamp") or "")[:10] for x in lp)
+        filas.append({"cuenta": "@" + u, "piloto": nombres[u], "seguidores": p["followersCount"],
+                      "er_mediana": round(float(np.median(er)), 2), "er_lo": round(float(np.percentile(b, 2.5)), 2),
+                      "er_hi": round(float(np.percentile(b, 97.5)), 2), "posts_medidos": len(lp),
+                      "desde": fechas[0], "hasta": fechas[-1], "es_santero": u == "santerojulian"})
+        for x in lp:
+            posts.append({"cuenta": "@" + u, "fecha": (x.get("timestamp") or "")[:10], "likes": x.get("likesCount"),
+                          "comentarios": x.get("commentsCount"), "seguidores": p["followersCount"], "url": x.get("url")})
+    return pd.DataFrame(filas).sort_values("er_mediana", ascending=False), pd.DataFrame(posts)
+
+
+FAMILIAS_MARCA = {"fispacorse": "Fispa", "fispa.autopartes": "Fispa", "auxilio24com": "Auxilio24",
+                  "auxilio24com_sport": "Auxilio24", "logitechglatam": "Logitech G", "logitechg": "Logitech G",
+                  "gamingcityabasto": "Gaming City", "gamingcityunicenter": "Gaming City",
+                  "bmw.argentina": "BMW", "trepatbmw": "BMW"}
