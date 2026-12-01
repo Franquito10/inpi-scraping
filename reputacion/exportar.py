@@ -157,7 +157,7 @@ def main():
         "posts_con_sentimiento": int((P["seg"] == "ig_propio").sum()),
         **{f"x_{k}": val for k, val in x_op.items()}, **lg, **kap, **cal_extra, **seg_muestra, **senales,
         **{f"ext_{k}": val for k, val in kap_ext.items()}, **{f"vis_{k}": val for k, val in vis.items()},
-        **ext_agg,
+        **ext_agg, **{f"ext_{k}": val for k, val in E.externo_por_conflicto(it).items()},
         "ext_textos": int(it["seg"].isin(["ig_medios", "youtube", "tiktok"]).sum()),
         "ext_piezas": int(it[it["seg"].isin(["ig_medios", "youtube", "tiktok"])]["post_id"].nunique()),
     }

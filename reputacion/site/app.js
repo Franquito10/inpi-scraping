@@ -290,21 +290,20 @@ function init(D) {
     `<b>Sin deterioro estructural:</b> la tendencia de negatividad en su comunidad no es significativa (${F.p(R.p_tendencia_comunidad)}).`,
   ].map((t) => `<li>${t}</li>`).join('');
   $('#dNeg').innerHTML = [
-    `<b>Picos ligados a polémicas:</b> los negativos subieron a ${F.pct1(feb.pct_neg)} en feb-2026 ("casi amateur") y a ${F.pct1(nov.pct_neg)} en nov-2026 (título del TN).`,
-    `<b>Facebook y X son más hostiles:</b> ${F.pct1(SEG.fb_propio.pct_neg)} de negativos en Facebook; en X, ${F.pct1(R.x_neg_de_opinion)} de los tweets con opinión son negativos.`,
-    `<b>Público externo (medios, YouTube, TikTok, ACTC/APAT):</b> ${F.pct1(R.ext_pct_neg)} de negativos y ${F.pct1(R.ext_pct_pos)} de positivos por pieza (IC neg. ${F.num1(R.ext_neg_lo)}–${F.num1(R.ext_neg_hi)} %, ${R.ext_piezas_total} piezas).`,
+    `<b>El público general se da vuelta en los conflictos:</b> en medios, YouTube, TikTok y ACTC/APAT, ${F.pct1(R.ext_conf_neg)} de negativos contra ${F.pct1(R.ext_conf_pos)} de positivos durante las 3 polémicas del período. En tiempos normales: ${F.pct1(R.ext_normal_neg)} contra ${F.pct1(R.ext_normal_pos)}.`,
+    `<b>Los comentarios de los medios son los más duros:</b> ${F.pct1(SEG.ig_medios.pct_neg)} de negativos en Instagram de medios, ${F.pct1(SEG.youtube.pct_neg)} en YouTube y ${F.pct1(SEG.tiktok.pct_neg)} en TikTok, frente a ${F.pct1(SEG.ig_propio.pct_neg)} en su Instagram.`,
+    `<b>Facebook y X también son hostiles:</b> ${F.pct1(SEG.fb_propio.pct_neg)} de negativos en su Facebook; en X, ${F.pct1(R.x_neg_de_opinion)} de los tweets con opinión son negativos.`,
     `<b>La crítica tiene forma:</b> en su comunidad domina "${esc(negCom.etiqueta)}" (${F.pct1(negCom.pct)} de los negativos); afuera pesan ${negExt.map((m) => `"${esc(m.etiqueta)}" (${F.pct1(m.pct)})`).join(' y ')}.`,
-    `<b>Exposición recortada:</b> su X (${F.int(D.plataformas[2].seguidores)} seguidores) está protegida y en feb-2026 anunció que deja los programas de automovilismo.`,
-    `<b>Conducta documentada en medios:</b> 2 sanciones u órdenes por maniobras (2025) y cruces públicos con Werner y Canapino.`,
+    `<b>Conducta y exposición:</b> 2 sanciones u órdenes por maniobras en 2025, cruces públicos con Werner y Canapino, X protegida (${F.int(D.plataformas[2].seguidores)} seguidores) y retiro de los programas de automovilismo desde feb-2026.`,
   ].map((t) => `<li>${t}</li>`).join('');
   $('#dRec').innerHTML = [
-    '<b>Medir de nuevo después del 6/12:</b> la definición del TC en La Plata puede mover la narrativa. Este tablero se puede regenerar con los mismos scripts.',
+    '<b>Medir de nuevo después del 6/12:</b> la definición del TC en La Plata es una nueva ventana de conflicto posible. Este tablero se regenera con los mismos scripts.',
     '<b>Activar en Instagram:</b> es donde está su comunidad y el sentimiento más favorable.',
-    '<b>Contrato con cláusulas de conducta y comunicación:</b> los picos negativos siguen a declaraciones y reacciones en pista.',
-    '<b>Protocolo de crisis acordado con su entorno:</b> moderación de comentarios en Facebook y vocería en fechas de definición.',
+    '<b>Blindar las fechas de definición:</b> el riesgo se concentra en ventanas identificables. Pausar activaciones de marca y tener mensajes acordados para esos días.',
+    '<b>Contrato con cláusulas de conducta y comunicación:</b> los picos siguen a declaraciones, reclamos a comisarios y reacciones de su entorno.',
     '<b>Confirmar marca y equipo 2027:</b> en 2026 estuvo asociado a BMW, Volkswagen y Toyota (según la prensa).',
   ].map((t) => `<li>${t}</li>`).join('');
-  $('#verdict').innerHTML = `<span class="lab">Veredicto</span>Los datos no sostienen la idea de una imagen negativa. Santero tiene una base propia amplia y real, con un sentimiento claramente positivo (neto ${F.num1(SEG.ig_propio.neto)} puntos en Instagram) y sin una tendencia de deterioro estadísticamente significativa. Lo que sí existe es una <b>imagen polarizada</b>: picos de crítica en momentos de conflicto, más duros en Facebook y X. Es un riesgo gestionable con contrato y comunicación, no un impedimento.`;
+  $('#verdict').innerHTML = `<span class="lab">Veredicto</span>La percepción de imagen negativa es correcta solo en parte. Su comunidad es grande, real y claramente favorable (neto ${F.num1(SEG.ig_propio.neto)} puntos en Instagram, sin tendencia de deterioro). El público general del automovilismo lo valora en tiempos normales, pero <b>se da vuelta en cada conflicto</b>: ${F.pct1(R.ext_conf_neg)} de comentarios negativos en esas ventanas. Para una marca que habla al público general, ese es el riesgo real. Es acotado y predecible, y se gestiona con contrato, calendario y comunicación.`;
 
   // ------------------------------------------------ metodo
   const met = [

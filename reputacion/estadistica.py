@@ -470,3 +470,24 @@ def sesgo_visibilidad(it, desde_hoy="2026-11-29"):
                 "resto_neg": r1(100 * P[P["n"] < q]["p_neg"].mean()), "resto_posts": int((P["n"] < q).sum()),
                 "crudo_neg": r1(100 * (p["s"] == "neg").mean())})
     return out
+
+
+VENTANAS_CONFLICTO = [("2025-05-30", "2025-06-12"), ("2026-02-14", "2026-03-06"), ("2026-11-25", "2026-12-02")]
+
+
+def externo_por_conflicto(it):
+    """Publico externo (ACTC/APAT, medios, YouTube, TikTok): piezas en ventanas de conflicto vs el resto."""
+    P = nivel_post(it)
+    ext = P[P["seg"].isin(["ig_terceros", "ig_medios", "youtube", "tiktok"])].copy()
+    f = ext["post_fecha"]
+    ext["conflicto"] = False
+    for a, b in VENTANAS_CONFLICTO:
+        ext.loc[(f >= pd.Timestamp(a, tz="UTC")) & (f <= pd.Timestamp(b, tz="UTC")), "conflicto"] = True
+    out = {}
+    for k, d in ext.groupby("conflicto"):
+        pre = "conf" if k else "normal"
+        mp, lp, hp = boot_media(d["p_pos"])
+        mn, ln, hn = boot_media(d["p_neg"])
+        out.update({f"{pre}_piezas": len(d), f"{pre}_textos": int(d["n"].sum()), f"{pre}_pos": mp, f"{pre}_pos_lo": lp,
+                    f"{pre}_pos_hi": hp, f"{pre}_neg": mn, f"{pre}_neg_lo": ln, f"{pre}_neg_hi": hn})
+    return out
