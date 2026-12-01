@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ titulo }}</title>
+<title>Monitor de Redes · Tucumán</title>
 <style>
 :root {
   color-scheme: light;
@@ -223,7 +223,7 @@ footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px
 <header class="hero">
   <div class="wrap">
     <div>
-      <h1>{{ titulo }}</h1>
+      <h1>Monitor de Redes · Tucumán</h1>
       <div class="sub" id="sub-hero"></div>
     </div>
     <div class="acciones">
@@ -337,9 +337,7 @@ footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px
 <dialog id="modal"><div class="modal" id="modal-body"></div></dialog>
 <div id="tip" role="tooltip"></div>
 
-{% if cifrado %}<script id="cifrado" type="application/json">{{ cifrado|tojson }}</script>
-{% else %}<script id="datos" type="application/json">{{ datos|tojson }}</script>
-{% endif %}<script>
+<script>
 function iniciar(D) {
 const REDES = ['facebook', 'x', 'instagram', 'tiktok'];
 const ICO = {facebook: 'f', x: '𝕏', instagram: '◎', tiktok: '♪'};
@@ -742,37 +740,37 @@ if (errores.length) $('avisos').append(el('div', {class: 'aviso'}, el('b', {}, '
 render();
 }
 
-// ------------------------------------------------------------------ arranque (con o sin cifrado)
+// ------------------------------------------------------------------ arranque
+// Con datos embebidos (archivo local) arranca directo. En la web pide la clave y trae los
+// datos de /api/datos (la clave puede venir en el link: #k=CLAVE).
 (async () => {
   const plano = document.getElementById('datos');
   if (plano) return iniciar(JSON.parse(plano.textContent));
-  const C = JSON.parse(document.getElementById('cifrado').textContent);
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  async function abrir(clave) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(C.salt), iterations: C.iter, hash: 'SHA-256'},
-      base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-    const zip = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(C.iv)}, key, b64(C.datos));
-    const txt = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-    return JSON.parse(txt);
-  }
   const lock = document.getElementById('candado'), form = document.getElementById('candado-form'), err = document.getElementById('candado-err');
   async function probar(clave, guardar) {
-    try {
-      const D = await abrir(clave);
-      if (guardar) { try { localStorage.setItem('mr-clave', clave); } catch (e) {} }
-      lock.hidden = true; document.body.classList.remove('bloqueado'); iniciar(D); return true;
-    } catch (e) { return false; }
+    let r;
+    try { r = await fetch('/api/datos', {headers: {'x-clave': clave}, cache: 'no-store'}); }
+    catch (e) { err.textContent = 'Sin conexión. Probá de nuevo.'; return false; }
+    if (r.status === 401) return false;
+    if (!r.ok) { err.textContent = 'Error del servidor (' + r.status + '). Probá en un rato.'; return null; }
+    const D = await r.json();
+    if (guardar) { try { localStorage.setItem('mr-clave', clave); } catch (e) {} }
+    lock.hidden = true; iniciar(D); return true;
   }
   const hash = new URLSearchParams(location.hash.slice(1)).get('k');
   if (hash) history.replaceState(null, '', location.pathname + location.search);   // no dejar la clave en la barra
   let guardada = null; try { guardada = localStorage.getItem('mr-clave'); } catch (e) {}
+  lock.hidden = false;
+  err.textContent = (hash || guardada) ? 'Cargando datos…' : '';
   if (hash && await probar(hash, true)) return;
   if (guardada && await probar(guardada, false)) return;
-  lock.hidden = false; document.getElementById('candado-clave').focus();
+  if (!hash && !guardada) err.textContent = '';
+  else if (err.textContent === 'Cargando datos…') err.textContent = 'La clave guardada ya no sirve.';
+  document.getElementById('candado-clave').focus();
   form.onsubmit = async e => {
-    e.preventDefault(); err.textContent = 'Abriendo…';
-    if (!await probar(document.getElementById('candado-clave').value.trim(), true)) err.textContent = 'Clave incorrecta.';
+    e.preventDefault(); err.textContent = 'Cargando datos…';
+    const ok = await probar(document.getElementById('candado-clave').value.trim(), true);
+    if (ok === false) err.textContent = 'Clave incorrecta.';
   };
 })();
 </script>

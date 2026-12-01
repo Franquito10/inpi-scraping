@@ -1,9 +1,10 @@
 """Tests del monitor de redes (sin red: Apify y Telegram simulados).
 
-Correr:  python -m pytest tests/test_monitor_redes.py -q
+Correr (desde app/):  python -m pytest tests -q
 """
 
 import copy
+import json
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
@@ -155,7 +156,7 @@ def test_recolectar_asigna_y_deduplica(cfg, db, monkeypatch):
     assert por_red["x"]["nombre"] == "Beto Ejemplo"          # usuario con otra capitalizacion
     assert por_red["facebook"]["nombre"] == "Ana Prueba"      # perfil profile.php?id=
     assert "Labor legislativa" in por_red["facebook"]["temas"]
-    assert [e["twitterHandles"] for e in sesion.todas["apidojo/tweet-scraper"]] == [["AnaPrueba"], ["betoej"]]
+    assert sorted(e["twitterHandles"][0] for e in sesion.todas["apidojo/tweet-scraper"]) == ["AnaPrueba", "betoej"]
     # segunda corrida: nada nuevo, metricas actualizadas
     IG2 = dict(IG, likesCount=500)
     sesion.items["apify/instagram-scraper"] = [IG2]
@@ -302,14 +303,56 @@ def test_retweet_no_suma_metricas_ajenas():
     assert rt["tipo"] == "retweet" and rt["likes"] == 0 and rt["vistas"] == 0
 
 
-def test_cifrado_web_ida_y_vuelta(cfg, db):
-    from monitor_redes.publicar import cifrar, descifrar, generar_web
-    datos = {"a": "Soledad", "n": [1, 2, 3]}
-    paq = cifrar(datos, "una-clave-larga-123")
-    assert descifrar(paq, "una-clave-larga-123") == datos
-    with pytest.raises(Exception):
-        descifrar(paq, "otra-clave-larga-123")
-    recolectar(cfg, db, backend=scrapers.DemoBackend(semilla=1))
-    carpeta = generar_web(cfg, db, "una-clave-larga-123", salida=Path(cfg["rutas"]["db"]).parent / "web")
-    html = (carpeta / "index.html").read_text(encoding="utf-8")
-    assert "Ana Prueba" not in html and '"iter"' in html      # ningun dato en claro
+
+class FakeBlob:
+    """Vercel Blob en memoria (un dict nombre -> bytes compartido entre 'invocaciones')."""
+    almacen = {}
+
+    def __init__(self, *a, **k):
+        pass
+
+    def bajar(self, nombre, destino):
+        if nombre not in self.almacen:
+            return False
+        Path(destino).write_bytes(self.almacen[nombre])
+        return True
+
+    def subir(self, nombre, origen):
+        self.almacen[nombre] = Path(origen).read_bytes()
+        return "https://blob/" + nombre
+
+
+def test_flujo_nube_completo(tmp_path, monkeypatch):
+    from monitor_redes import nube, bot as modbot, recolector
+    FakeBlob.almacen = {}
+    tg = FakeTelegram()
+    monkeypatch.setattr(nube, "Blob", FakeBlob)
+    monkeypatch.setattr(nube, "TMP", tmp_path / "tmp")
+    monkeypatch.setattr(modbot, "TelegramAPI", lambda token: tg)
+    monkeypatch.setattr(recolector, "crear_backend", lambda cfg: scrapers.DemoBackend(semilla=5))
+    for k, v in {"TELEGRAM_CLAVE": "clave-bot", "DASHBOARD_CLAVE": "clave-dashboard-123", "CRON_SECRET": "s3",
+                 "TELEGRAM_CHAT_IDS": "", "VERCEL_PROJECT_PRODUCTION_URL": "monitor.example.app"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    # 1) alguien entra al bot con la clave -> se guarda bot.db (no redes.db)
+    nube.telegram({"message": {"chat": {"id": 77, "first_name": "Ana"}, "text": "/start clave-bot"}})
+    assert "bot.db" in FakeBlob.almacen and "redes.db" not in FakeBlob.almacen
+    assert any("Acceso habilitado" in p["text"] for m, p in tg.enviados if m == "sendMessage")
+
+    # 2) revision automatica -> guarda redes.db y avisa al suscriptor
+    assert nube.autorizado_cron("Bearer s3") and not nube.autorizado_cron("Bearer otro")
+    res = nube.ciclo()
+    assert res["nuevas"] > 0 and "redes.db" in FakeBlob.almacen
+    assert any("Carga inicial" in p["text"] for m, p in tg.enviados if m == "sendMessage")
+
+    # 3) el bot ve los datos de la revision en otra invocacion
+    tg.enviados.clear()
+    nube.telegram({"message": {"chat": {"id": 77}, "text": "/dashboard"}})
+    texto = [p["text"] for m, p in tg.enviados if m == "sendMessage"][0]
+    assert "https://monitor.example.app/#k=clave-dashboard-123" in texto
+
+    # 4) datos del dashboard
+    assert nube.clave_valida("clave-dashboard-123") and not nube.clave_valida("x")
+    d = json.loads(nube.datos())
+    assert len(d["publicaciones"]) == res["nuevas"] and d["personas"]

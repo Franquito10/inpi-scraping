@@ -13,6 +13,8 @@ Todos devuelven publicaciones normalizadas:
 
 import re
 import time
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import random
 import logging
 from datetime import datetime, timedelta, timezone
@@ -226,6 +228,7 @@ class ApifyBackend:
         self.timeout = timeout_min * 60
         self.tope = tope_usd_por_corrida
         self.gasto = 0.0          # USD gastados por este proceso (se suma corrida a corrida)
+        self._lock = threading.Lock()
         self.http = sesion or requests.Session()
         self.http.headers["Authorization"] = f"Bearer {token}"
 
@@ -278,7 +281,8 @@ class ApifyBackend:
         try:  # el costo final puede tardar unos segundos en consolidarse
             if not run.get("usageTotalUsd"):
                 run = self.http.get(f"{API_APIFY}/actor-runs/{run_id}", timeout=30).json()["data"]
-            self.gasto += float(run.get("usageTotalUsd") or 0)
+            with self._lock:
+                self.gasto += float(run.get("usageTotalUsd") or 0)
         except Exception:
             pass
         if estado != "SUCCEEDED":
@@ -298,13 +302,15 @@ class ApifyBackend:
 
     def scrapear(self, plataforma: str, cuentas: list[dict], desde: datetime, maximo: int) -> list[dict]:
         if plataforma == "x":
-            # una corrida por cuenta: con varias juntas el actor reparte mal el cupo y algunas quedan vacias
-            items = []
-            for c in cuentas:
+            # una corrida por cuenta (con varias juntas el actor reparte mal el cupo), en paralelo
+            def una(c):
                 try:
-                    items += self._correr_actor(self.actores["x"], self._entrada("x", [c], desde, maximo))
+                    return self._correr_actor(self.actores["x"], self._entrada("x", [c], desde, maximo))
                 except ErrorScraping as e:
                     log.warning("X @%s: %s", c["usuario"], e)
+                    return []
+            with ThreadPoolExecutor(max_workers=6) as ex:
+                items = [i for lote in ex.map(una, cuentas) for i in lote]
         else:
             items = self._correr_actor(self.actores[plataforma], self._entrada(plataforma, cuentas, desde, maximo))
         norm = NORMALIZADORES[plataforma]

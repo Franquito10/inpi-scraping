@@ -1,0 +1,22 @@
+{
+  "outputDirectory": "public",
+  "functions": {
+    "api/cron.py": { "maxDuration": 300 },
+    "api/resumen.py": { "maxDuration": 300 },
+    "api/telegram.py": { "maxDuration": 120 },
+    "api/datos.py": { "maxDuration": 60 }
+  },
+  "crons": [
+    { "path": "/api/cron", "schedule": "0 12 * * *" },
+    { "path": "/api/cron", "schedule": "0 16 * * *" },
+    { "path": "/api/cron", "schedule": "0 20 * * *" },
+    { "path": "/api/cron", "schedule": "30 23 * * *" },
+    { "path": "/api/resumen", "schedule": "0 0 * * *" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+      { "key": "Referrer-Policy", "value": "no-referrer" }
+    ] }
+  ]
+}

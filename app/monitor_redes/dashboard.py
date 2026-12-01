@@ -67,3 +67,12 @@ def generar_dashboard(cfg: dict, db: DB, salida: Path | None = None, resumidor=N
     salida.write_text(html, encoding="utf-8")
     log.info("Dashboard generado: %s", salida)
     return salida
+
+
+def generar_pagina_web(salida: Path | None = None, titulo: str = "Monitor de Redes · Tucumán") -> Path:
+    """Pagina para la web (Vercel): sin datos adentro; los pide a /api/datos con la clave."""
+    salida = Path(salida or PAQUETE.parent / "public" / "index.html")
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    env = Environment(loader=FileSystemLoader(PAQUETE / "plantillas"), autoescape=True)
+    salida.write_text(env.get_template("dashboard.html").render(datos=None, titulo=titulo), encoding="utf-8")
+    return salida

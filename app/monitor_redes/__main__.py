@@ -116,19 +116,9 @@ def cmd_demo(cfg, a):
         webbrowser.open(ruta.as_uri())
 
 
-def cmd_web(cfg, a):
-    import os
-    from .publicar import publicar, generar_web
-    from .analisis import Resumidor
-    db = _db(cfg)
-    if not os.environ.get("DASHBOARD_CLAVE"):
-        print("✘ Falta DASHBOARD_CLAVE en monitor_redes/.env (12 caracteres o más)")
-        return
-    if a.cmd == "web":
-        print(f"✔ Web cifrada en {generar_web(cfg, db, os.environ['DASHBOARD_CLAVE'], resumidor=Resumidor(cfg))}")
-        return
-    url = publicar(cfg, db, resumidor=Resumidor(cfg))
-    print(f"✔ Publicado: {url}" if url else "✘ Falta VERCEL_TOKEN en monitor_redes/.env (vercel.com/account/tokens)")
+def cmd_pagina(cfg, a):
+    from .dashboard import generar_pagina_web
+    print(f"✔ Página web (sin datos) en {generar_pagina_web()}")
 
 
 def main(argv=None):
@@ -146,8 +136,7 @@ def main(argv=None):
     s.add_argument("--sin-dashboard", action="store_true")
     s = sub.add_parser("dashboard", help="generar dashboard HTML")
     s.add_argument("--abrir", action="store_true")
-    sub.add_parser("web", help="generar la version web cifrada (carpeta web/)")
-    sub.add_parser("publicar", help="generar la version web cifrada y subirla a Vercel")
+    sub.add_parser("pagina", help="regenerar public/index.html (la pagina de Vercel)")
     s = sub.add_parser("bot", help="correr bot de Telegram (incluye scraping periodico)")
     s.add_argument("--backend", choices=["apify", "demo"])
     sub.add_parser("estado", help="estado de cuentas y scraping")
@@ -162,7 +151,7 @@ def main(argv=None):
     try:
         {"importar": cmd_importar, "scrapear": cmd_scrapear, "dashboard": cmd_dashboard, "bot": cmd_bot,
          "estado": cmd_estado, "reclasificar": cmd_reclasificar, "demo": cmd_demo,
-         "web": cmd_web, "publicar": cmd_web}[a.cmd](cfg, a)
+         "pagina": cmd_pagina}[a.cmd](cfg, a)
     except (ErrorScraping, FileNotFoundError, ValueError) as e:
         print(f"✘ {e}")
         return 1

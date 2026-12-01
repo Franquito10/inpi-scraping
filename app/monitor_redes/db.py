@@ -64,6 +64,15 @@ CREATE TABLE IF NOT EXISTS palabras_alerta (
     chat_id INTEGER NOT NULL, palabra TEXT NOT NULL, PRIMARY KEY (chat_id, palabra)
 );
 CREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor TEXT);
+"""
+
+ESQUEMA_BOT = """
+CREATE TABLE IF NOT EXISTS suscriptores (
+    chat_id INTEGER PRIMARY KEY, nombre TEXT, avisos INTEGER DEFAULT 1, alta TEXT
+);
+CREATE TABLE IF NOT EXISTS palabras_alerta (
+    chat_id INTEGER NOT NULL, palabra TEXT NOT NULL, PRIMARY KEY (chat_id, palabra)
+);
 CREATE TABLE IF NOT EXISTS autorizados (chat_id INTEGER PRIMARY KEY, nombre TEXT, alta TEXT);
 """
 
@@ -75,14 +84,26 @@ def _iso(dt: datetime) -> str:
 
 
 class DB:
-    def __init__(self, ruta: Path):
+    def __init__(self, ruta: Path, ruta_bot: Path | None = None):
+        """`ruta_bot`: base aparte para suscriptores/alertas/accesos (en la nube el bot y las
+        revisiones automaticas guardan archivos distintos y asi nunca se pisan)."""
         ruta = Path(ruta)
         ruta.parent.mkdir(parents=True, exist_ok=True)
         self.con = sqlite3.connect(ruta, check_same_thread=False)
         self.con.row_factory = sqlite3.Row
         self.lock = threading.RLock()
+        self.bot_modificado = False
         with self.lock:
             self.con.executescript(ESQUEMA)
+        if ruta_bot:
+            self.cb = sqlite3.connect(ruta_bot, check_same_thread=False)
+            self.cb.row_factory = sqlite3.Row
+            with self.lock:
+                self.cb.executescript(ESQUEMA_BOT)
+        else:
+            self.cb = self.con
+            with self.lock:
+                self.con.executescript(ESQUEMA_BOT)
 
     # ---------- personas ----------
     def sincronizar_personas(self, personas: list[dict]) -> None:
@@ -228,44 +249,50 @@ class DB:
 
     # ---------- bot ----------
     def suscribir(self, chat_id: int, nombre: str) -> None:
-        with self.lock, self.con:
-            self.con.execute(
+        with self.lock, self.cb:
+            self.bot_modificado = True
+            self.cb.execute(
                 "INSERT INTO suscriptores(chat_id, nombre, avisos, alta) VALUES (?,?,1,?) "
                 "ON CONFLICT(chat_id) DO UPDATE SET nombre=excluded.nombre",
                 (chat_id, nombre, _iso(datetime.now(timezone.utc))))
 
     def set_avisos(self, chat_id: int, activos: bool) -> None:
-        with self.lock, self.con:
-            self.con.execute("UPDATE suscriptores SET avisos=? WHERE chat_id=?", (int(activos), chat_id))
+        with self.lock, self.cb:
+            self.bot_modificado = True
+            self.cb.execute("UPDATE suscriptores SET avisos=? WHERE chat_id=?", (int(activos), chat_id))
 
     def suscriptores(self, solo_activos: bool = True) -> list[dict]:
         sql = "SELECT * FROM suscriptores" + (" WHERE avisos=1" if solo_activos else "")
-        return [dict(r) for r in self.con.execute(sql).fetchall()]
+        return [dict(r) for r in self.cb.execute(sql).fetchall()]
 
     def agregar_alerta(self, chat_id: int, palabra: str) -> None:
-        with self.lock, self.con:
-            self.con.execute("INSERT OR IGNORE INTO palabras_alerta VALUES (?,?)", (chat_id, palabra))
+        with self.lock, self.cb:
+            self.bot_modificado = True
+            self.cb.execute("INSERT OR IGNORE INTO palabras_alerta VALUES (?,?)", (chat_id, palabra))
 
     def quitar_alerta(self, chat_id: int, palabra: str) -> None:
-        with self.lock, self.con:
-            self.con.execute("DELETE FROM palabras_alerta WHERE chat_id=? AND palabra=?", (chat_id, palabra))
+        with self.lock, self.cb:
+            self.bot_modificado = True
+            self.cb.execute("DELETE FROM palabras_alerta WHERE chat_id=? AND palabra=?", (chat_id, palabra))
 
     def alertas(self, chat_id: int) -> list[str]:
-        return [r["palabra"] for r in self.con.execute(
+        return [r["palabra"] for r in self.cb.execute(
             "SELECT palabra FROM palabras_alerta WHERE chat_id=? ORDER BY palabra", (chat_id,))]
 
     def autorizar(self, chat_id: int, nombre: str) -> None:
-        with self.lock, self.con:
-            self.con.execute("INSERT OR REPLACE INTO autorizados VALUES (?,?,?)",
+        with self.lock, self.cb:
+            self.bot_modificado = True
+            self.cb.execute("INSERT OR REPLACE INTO autorizados VALUES (?,?,?)",
                              (chat_id, nombre, _iso(datetime.now(timezone.utc))))
 
     def desautorizar(self, chat_id: int) -> None:
-        with self.lock, self.con:
-            self.con.execute("DELETE FROM autorizados WHERE chat_id=?", (chat_id,))
-            self.con.execute("DELETE FROM suscriptores WHERE chat_id=?", (chat_id,))
+        with self.lock, self.cb:
+            self.bot_modificado = True
+            self.cb.execute("DELETE FROM autorizados WHERE chat_id=?", (chat_id,))
+            self.cb.execute("DELETE FROM suscriptores WHERE chat_id=?", (chat_id,))
 
     def autorizados(self) -> list[dict]:
-        return [dict(r) for r in self.con.execute("SELECT * FROM autorizados ORDER BY alta")]
+        return [dict(r) for r in self.cb.execute("SELECT * FROM autorizados ORDER BY alta")]
 
     def get_estado(self, clave: str, defecto: str | None = None) -> str | None:
         r = self.con.execute("SELECT valor FROM estado WHERE clave=?", (clave,)).fetchone()

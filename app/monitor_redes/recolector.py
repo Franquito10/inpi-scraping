@@ -3,6 +3,7 @@ la clasifica y la guarda. Devuelve las publicaciones nuevas."""
 
 import os
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
 from .config import PLATAFORMAS, NOMBRE_RED, normalizar
@@ -112,6 +113,8 @@ def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: 
     if solo_persona:
         personas = [p for p in personas if p["slug"] == solo_persona]
 
+    # 1) armar el pedido de cada red
+    planes = []
     for red in plataformas:
         cuentas = [dict(p["cuentas"][red], persona_id=p["id"], nombre=p["nombre"])
                    for p in personas if red in p["cuentas"]]
@@ -127,19 +130,29 @@ def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: 
                 previo = db.get_estado("cobertura_desde")
                 if not previo or desde.isoformat() < previo:
                     db.set_estado("cobertura_desde", desde.isoformat())
-        corte = desde - timedelta(days=1)
         log.info("%s: %d cuentas, desde %s", NOMBRE_RED[red], len(cuentas), desde.strftime("%d/%m %H:%M UTC"))
-        try:
-            pubs = backend.scrapear(red, cuentas, desde, maximo)
-        except (ErrorScraping, Exception) as e:  # una red caida no frena las otras
-            log.error("%s fallo: %s", NOMBRE_RED[red], e)
-            errores.append(f"{NOMBRE_RED[red]}: {e}")
-            for c in cuentas:
-                db.marcar_cuenta(c["persona_id"], red, str(e)[:300])
-            continue
+        planes.append((red, cuentas, desde))
 
+    # 2) scrapear todas las redes en paralelo (Apify hace el trabajo; aca solo se espera)
+    def _scrapear(plan):
+        red, cuentas, desde = plan
+        try:
+            return backend.scrapear(red, cuentas, desde, maximo), None
+        except Exception as e:  # una red caida no frena las otras
+            return None, e
+    with ThreadPoolExecutor(max_workers=max(1, len(planes))) as ex:
+        resultados = list(ex.map(_scrapear, planes))
+
+    # 3) guardar (en un solo hilo: SQLite)
+    for (red, cuentas, desde), (pubs, error) in zip(planes, resultados):
+        corte = desde - timedelta(days=1)
+        if error is not None:
+            log.error("%s fallo: %s", NOMBRE_RED[red], error)
+            errores.append(f"{NOMBRE_RED[red]}: {error}")
+            for c in cuentas:
+                db.marcar_cuenta(c["persona_id"], red, str(error)[:300])
+            continue
         idx = _indice(cuentas)
-        vistas = set()
         sin_asignar = 0
         for pub in pubs:
             cuenta = _asignar(pub, idx, cuentas)
@@ -148,7 +161,6 @@ def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: 
                 continue
             if pub.get("fecha") and pub["fecha"] < corte:
                 continue
-            vistas.add(cuenta["persona_id"])
             cl = clasificar(pub["texto"], pub.get("hashtags"))
             fila = dict(pub, **cl, persona_id=cuenta["persona_id"])
             fila["fecha"] = (pub["fecha"] or inicio).strftime("%Y-%m-%dT%H:%M:%SZ")

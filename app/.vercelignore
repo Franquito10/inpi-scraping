@@ -1,0 +1,5 @@
+datos/
+tests/
+**/__pycache__/
+monitor_redes/.env
+monitor_redes/README.md

@@ -51,7 +51,7 @@ AYUDA = """<b>Monitor de redes</b> — qué publican y qué hacen.
 <b>Sistema</b>
 /actualizar — scrapear ahora
 /estado — último scraping y errores
-/dashboard — recibir el dashboard (HTML)"""
+/dashboard — abrir el dashboard"""
 
 
 def esc(t) -> str:
@@ -115,7 +115,12 @@ class TelegramAPI:
 
 
 class Bot:
-    def __init__(self, cfg: dict, db: DB, api=None, backend=None, chats_autorizados=None, clave=None):
+    def __init__(self, cfg: dict, db: DB, api=None, backend=None, chats_autorizados=None, clave=None,
+                 al_actualizar=None, url_dashboard: str | None = None):
+        """`al_actualizar`: en la nube, funcion que dispara una revision (en vez del hilo local).
+        `url_dashboard`: si hay dashboard web, /dashboard manda el link en vez del archivo."""
+        self.al_actualizar = al_actualizar
+        self.url_dashboard = url_dashboard
         self.cfg, self.db = cfg, db
         self.api = api or TelegramAPI(os.environ.get("TELEGRAM_BOT_TOKEN", ""))
         self.backend = backend
@@ -378,11 +383,16 @@ class Bot:
         if cmd == "/estado":
             return self.reporte_estado()
         if cmd == "/actualizar":
+            if self.al_actualizar:
+                self.al_actualizar()
+                return "⏳ Revisando las redes ahora. Te aviso las novedades cuando termine (1 a 3 minutos)."
             if self.lock_scrap.locked():
                 return "⏳ Ya hay un scraping en curso."
             self.despertar.set()
             return "⏳ Scrapeando ahora. Te aviso las novedades cuando termine (puede tardar varios minutos)."
         if cmd == "/dashboard":
+            if self.url_dashboard:
+                return f'📊 <a href="{esc(self.url_dashboard)}">Abrir el dashboard</a> (el link ya trae la clave: no lo reenvíes)'
             self.enviar_dashboard(chat_id)
             return None
         return "No conozco ese comando. /ayuda"
@@ -440,28 +450,26 @@ class Bot:
         self.db.marcar_notificadas([p["id"] for p in pendientes])
         return len(pendientes)
 
-    def ciclo_scraping(self) -> None:
+    def ciclo_scraping(self, generar: bool = True) -> dict | None:
         if not self.lock_scrap.acquire(blocking=False):
-            return
+            return None
+        res = None
         try:
             res = recolectar(self.cfg, self.db, backend=self.backend)
             self.avisar_novedades()
             if res["errores"]:
                 self.difundir("⚠️ Errores en el scraping:\n" + "\n".join(esc(e) for e in res["errores"]))
-            try:
-                generar_dashboard(self.cfg, self.db, resumidor=self.resumidor)
-            except Exception as e:
-                log.error("Dashboard: %s", e)
-            try:
-                from .publicar import publicar
-                publicar(self.cfg, self.db, resumidor=self.resumidor)
-            except Exception as e:
-                log.error("Publicar web: %s", e)
+            if generar:
+                try:
+                    generar_dashboard(self.cfg, self.db, resumidor=self.resumidor)
+                except Exception as e:
+                    log.error("Dashboard: %s", e)
         except Exception as e:
             log.exception("Ciclo de scraping fallo")
             self.difundir(f"⚠️ Falló el scraping: {esc(e)}")
         finally:
             self.lock_scrap.release()
+        return res
 
     def tal_vez_resumen_diario(self) -> None:
         hora = self.bcfg.get("resumen_diario_hora")

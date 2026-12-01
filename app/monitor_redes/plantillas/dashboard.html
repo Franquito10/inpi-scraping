@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monitor de Redes · Tucumán</title>
+<title>{{ titulo }}</title>
 <style>
 :root {
   color-scheme: light;
@@ -223,7 +223,7 @@ footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px
 <header class="hero">
   <div class="wrap">
     <div>
-      <h1>Monitor de Redes · Tucumán</h1>
+      <h1>{{ titulo }}</h1>
       <div class="sub" id="sub-hero"></div>
     </div>
     <div class="acciones">
@@ -337,8 +337,8 @@ footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px
 <dialog id="modal"><div class="modal" id="modal-body"></div></dialog>
 <div id="tip" role="tooltip"></div>
 
-<script id="cifrado" type="application/json">{"datos": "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", "iter": 310000, "iv": "YMyO8Km7aBp+/q5a", "salt": "s3Fs2oMKocknPHPBapClDA==", "v": 1}</script>
-<script>
+{% if datos %}<script id="datos" type="application/json">{{ datos|tojson }}</script>
+{% endif %}<script>
 function iniciar(D) {
 const REDES = ['facebook', 'x', 'instagram', 'tiktok'];
 const ICO = {facebook: 'f', x: '𝕏', instagram: '◎', tiktok: '♪'};
@@ -741,37 +741,37 @@ if (errores.length) $('avisos').append(el('div', {class: 'aviso'}, el('b', {}, '
 render();
 }
 
-// ------------------------------------------------------------------ arranque (con o sin cifrado)
+// ------------------------------------------------------------------ arranque
+// Con datos embebidos (archivo local) arranca directo. En la web pide la clave y trae los
+// datos de /api/datos (la clave puede venir en el link: #k=CLAVE).
 (async () => {
   const plano = document.getElementById('datos');
   if (plano) return iniciar(JSON.parse(plano.textContent));
-  const C = JSON.parse(document.getElementById('cifrado').textContent);
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  async function abrir(clave) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(C.salt), iterations: C.iter, hash: 'SHA-256'},
-      base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-    const zip = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(C.iv)}, key, b64(C.datos));
-    const txt = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-    return JSON.parse(txt);
-  }
   const lock = document.getElementById('candado'), form = document.getElementById('candado-form'), err = document.getElementById('candado-err');
   async function probar(clave, guardar) {
-    try {
-      const D = await abrir(clave);
-      if (guardar) { try { localStorage.setItem('mr-clave', clave); } catch (e) {} }
-      lock.hidden = true; document.body.classList.remove('bloqueado'); iniciar(D); return true;
-    } catch (e) { return false; }
+    let r;
+    try { r = await fetch('/api/datos', {headers: {'x-clave': clave}, cache: 'no-store'}); }
+    catch (e) { err.textContent = 'Sin conexión. Probá de nuevo.'; return false; }
+    if (r.status === 401) return false;
+    if (!r.ok) { err.textContent = 'Error del servidor (' + r.status + '). Probá en un rato.'; return null; }
+    const D = await r.json();
+    if (guardar) { try { localStorage.setItem('mr-clave', clave); } catch (e) {} }
+    lock.hidden = true; iniciar(D); return true;
   }
   const hash = new URLSearchParams(location.hash.slice(1)).get('k');
   if (hash) history.replaceState(null, '', location.pathname + location.search);   // no dejar la clave en la barra
   let guardada = null; try { guardada = localStorage.getItem('mr-clave'); } catch (e) {}
+  lock.hidden = false;
+  err.textContent = (hash || guardada) ? 'Cargando datos…' : '';
   if (hash && await probar(hash, true)) return;
   if (guardada && await probar(guardada, false)) return;
-  lock.hidden = false; document.getElementById('candado-clave').focus();
+  if (!hash && !guardada) err.textContent = '';
+  else if (err.textContent === 'Cargando datos…') err.textContent = 'La clave guardada ya no sirve.';
+  document.getElementById('candado-clave').focus();
   form.onsubmit = async e => {
-    e.preventDefault(); err.textContent = 'Abriendo…';
-    if (!await probar(document.getElementById('candado-clave').value.trim(), true)) err.textContent = 'Clave incorrecta.';
+    e.preventDefault(); err.textContent = 'Cargando datos…';
+    const ok = await probar(document.getElementById('candado-clave').value.trim(), true);
+    if (ok === false) err.textContent = 'Clave incorrecta.';
   };
 })();
 </script>
