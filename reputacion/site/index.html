@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Julián Santero · Reputación digital 2025–2026</title>
+<meta name="description" content="Análisis de sentimiento, reputación y audiencia de Julián Santero con datos públicos de Instagram, Facebook, X y medios (2025–2026).">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav" aria-label="Secciones">
+  <div class="nav-in">
+    <a class="brand" href="#top"><span class="brand-flag" aria-hidden="true"></span><span class="brand-t">Santero · Reputación</span></a>
+    <div class="nav-links">
+      <a href="#sentimiento">Sentimiento</a>
+      <a href="#motivos">Motivos</a>
+      <a href="#momentos">Momentos</a>
+      <a href="#comunidad">Comunidad</a>
+      <a href="#autenticidad">Autenticidad</a>
+      <a href="#explorador">Comentarios</a>
+      <a href="#decision">Decisión</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">Julián Santero · Due diligence para patrocinio 2027 · Datos públicos del <span data-k="resumen.periodo"></span></p>
+        <h1>Una comunidad que lo respalda y una crítica que aparece por episodios</h1>
+        <p class="lead">En una publicación típica de su Instagram, el <b class="pos-t" data-k="seg.ig_propio.pct_pos" data-f="pct1"></b> de los comentarios es positivo y el <b class="neg-t" data-k="seg.ig_propio.pct_neg" data-f="pct1"></b> negativo. La negatividad no crece de forma sostenida: sube en momentos puntuales y es más fuerte en Facebook y en X.</p>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="trace-card">
+      <div class="trace-head">
+        <div>
+          <h2 class="h-trace">Telemetría del sentimiento, mes a mes</h2>
+          <p class="sub">Promedio por publicación de los comentarios en sus cuentas (Instagram + Facebook). Las bandas son intervalos de confianza del 95 %. Tocá una bandera para ver el hecho documentado.</p>
+        </div>
+        <div class="legend">
+          <span><i class="sw pos"></i>Positivos</span>
+          <span><i class="sw neg"></i>Negativos</span>
+          <span><i class="flag-mini verde"></i>Logro</span>
+          <span><i class="flag-mini amarilla"></i>Incidente</span>
+          <span><i class="flag-mini negra-blanca"></i>Polémica</span>
+          <span><i class="flag-mini roja"></i>Crisis</span>
+          <span><i class="flag-mini cuadros"></i>Título</span>
+        </div>
+      </div>
+      <div class="fig fig-trace" id="trace" role="img" aria-label="Porcentaje de comentarios positivos y negativos por mes con eventos marcados"></div>
+      <div class="hito-box" id="hitoBox" aria-live="polite"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="sentimiento">
+  <div class="wrap">
+    <h2>Dentro de su comunidad lo bancan; afuera el tono se endurece</h2>
+    <p class="intro">Cómo se reparte el sentimiento en cada espacio donde se habla de él. Cada barra suma 100 %. Las líneas finas marcan el intervalo de confianza del 95 %.</p>
+    <div class="grid-2">
+      <div class="panel">
+        <div id="segBars" class="segbars"></div>
+        <p class="note" id="segNote"></p>
+      </div>
+      <div class="panel stat-stack">
+        <div class="stat-row">
+          <div class="big neg-t" data-k="resumen.or_neg_fb_propio_vs_ig" data-f="x2"></div>
+          <p>Las chances de que un comentario sea negativo son <b data-k="resumen.or_neg_fb_propio_vs_ig" data-f="x2"></b> veces mayores en Facebook que en Instagram (<span data-k="resumen.p_fb_propio_vs_ig" data-f="p"></span>).</p>
+        </div>
+        <div class="stat-row">
+          <div class="big" data-k="resumen.x_neg_de_opinion" data-f="pct1"></div>
+          <p>En X, el <b data-k="resumen.x_pct_con_opinion" data-f="pct1"></b> de los tweets toma postura. De esos, el <b data-k="resumen.x_neg_de_opinion" data-f="pct1"></b> es negativo (IC 95 % <span data-k="resumen.x_ic_neg_op_lo" data-f="num1"></span>–<span data-k="resumen.x_ic_neg_op_hi" data-f="num1"></span> %).</p>
+        </div>
+        <div class="stat-row">
+          <div class="big" data-k="resumen.or_anual_comunidad" data-f="x2"></div>
+          <p>Variación anual de las chances de un comentario negativo en su comunidad (IC 95 % <span data-k="resumen.or_anual_lo" data-f="num2"></span>–<span data-k="resumen.or_anual_hi" data-f="num2"></span>; <span data-k="resumen.p_tendencia_comunidad" data-f="p"></span>). <b>No hay un deterioro estadísticamente significativo.</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="motivos">
+  <div class="wrap">
+    <div class="head-row">
+      <h2>Por qué lo bancan y por qué lo critican</h2>
+      <div class="seg-ctl" role="tablist" aria-label="Público">
+        <button class="on" data-grupo="comunidad" role="tab">Su comunidad</button>
+        <button data-grupo="externo" role="tab">Público externo</button>
+        <button data-grupo="todos" role="tab">Todos</button>
+      </div>
+    </div>
+    <p class="intro">Motivo principal de cada comentario con postura. Tocá un motivo para leer comentarios reales (anónimos).</p>
+    <div class="grid-2">
+      <div class="panel"><h3 class="pos-t">Lo que valoran</h3><div id="motPos" class="motlist"></div></div>
+      <div class="panel"><h3 class="neg-t">Lo que critican</h3><div id="motNeg" class="motlist"></div></div>
+    </div>
+    <div class="quotes" id="motQuotes" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="band" id="momentos">
+  <div class="wrap">
+    <h2>Los posts que más conversación generaron</h2>
+    <p class="intro">Publicaciones con 40 o más comentarios clasificados. Verde: % positivos; rojo: % negativos. Pasá por encima para ver el post.</p>
+    <div class="panel"><div class="fig fig-mom" id="momentosFig" role="img" aria-label="Sentimiento en las publicaciones con más conversación"></div></div>
+  </div>
+</section>
+
+<section class="band alt" id="comunidad">
+  <div class="wrap">
+    <h2>Una comunidad grande y activa, a la par de los mejores del TC</h2>
+    <div class="plat" id="plataformas"></div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Engagement frente a otros pilotos</h3>
+        <p class="sub">Mediana de (likes + comentarios) / seguidores en sus últimos 12 posts de Instagram.</p>
+        <div id="bench" class="hbars"></div>
+      </div>
+      <div class="panel">
+        <h3>Engagement de Santero por trimestre</h3>
+        <p class="sub">Mediana por trimestre (posts propios, 2025–2026). Correlación con el tiempo: ρ = <span data-k="resumen.er_rho_tiempo" data-f="num3"></span> (<span data-k="resumen.er_p_tiempo" data-f="p"></span>): estable.</p>
+        <div class="fig fig-q" id="trimestres" role="img" aria-label="Engagement mediano por trimestre"></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Reacciones en Facebook</h3>
+        <p class="sub">Todas las reacciones a sus publicaciones de Facebook del período. Cada cuadro es 1 %.</p>
+        <div class="waffle-wrap"><div id="waffle" class="waffle" role="img" aria-label="Distribución de reacciones de Facebook"></div><div id="waffleLeg" class="waffle-leg"></div></div>
+      </div>
+      <div class="panel">
+        <h3>Marcas que ya lo etiquetan</h3>
+        <p class="sub">Cuentas comerciales etiquetadas en 2 o más de sus posts del período.</p>
+        <div id="marcas" class="marcas"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="autenticidad">
+  <div class="wrap">
+    <h2>Su audiencia es real: no hay señales de interacción comprada</h2>
+    <p class="intro">Muestra aleatoria de <b data-k="resumen.cuentas_muestra" data-f="int"></b> cuentas que le comentaron en 2025–2026, más el análisis de los <b data-k="resumen.comentarios_propios" data-f="int"></b> comentarios en sus cuentas.</p>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Señales de cuenta falsa en quienes comentan</h3>
+        <div id="calidad" class="hbars"></div>
+      </div>
+      <div class="panel">
+        <h3>Patrones de los comentarios</h3>
+        <div class="mini-kpis" id="senales"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="explorador">
+  <div class="wrap">
+    <div class="head-row">
+      <h2>Leé lo que dice la gente</h2>
+      <span class="count" id="expCount"></span>
+    </div>
+    <div class="filters">
+      <div class="seg-ctl" id="fGrupo"><button class="on" data-v="">Todos</button><button data-v="comunidad">Su comunidad</button><button data-v="externo">Externo</button></div>
+      <div class="seg-ctl" id="fSent"><button class="on" data-v="">Todo</button><button data-v="pos">Positivos</button><button data-v="neg">Negativos</button><button data-v="neu">Neutros</button></div>
+      <label class="search"><span class="sr">Buscar</span><input id="fQ" type="search" placeholder="Buscar palabra (ej. Canapino, BMW, campeón)"></label>
+    </div>
+    <div class="cards" id="expCards"></div>
+    <button class="more" id="expMore">Ver más</button>
+    <p class="note">Muestra estratificada de comentarios clasificados. Los usuarios se reemplazaron por @usuario.</p>
+  </div>
+</section>
+
+<section class="band" id="medios">
+  <div class="wrap">
+    <h2>Lo que documentan los medios</h2>
+    <p class="intro">Hechos del período con su fuente. La bandera indica el tipo de hecho.</p>
+    <ol class="tl" id="timeline"></ol>
+  </div>
+</section>
+
+<section class="band dark" id="decision">
+  <div class="wrap">
+    <h2>Lectura para la decisión</h2>
+    <p class="intro">Conclusiones derivadas de los datos de este tablero. Cada punto cita la métrica que lo sostiene.</p>
+    <div class="grid-3">
+      <div class="dcard ok"><h3>Fortalezas</h3><ul id="dPos"></ul></div>
+      <div class="dcard warn"><h3>Riesgos</h3><ul id="dNeg"></ul></div>
+      <div class="dcard"><h3>Recomendaciones</h3><ul id="dRec"></ul></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+</section>
+
+<section class="band" id="metodo">
+  <div class="wrap">
+    <h2>Cómo se hizo</h2>
+    <div class="grid-3 metodo" id="metodoGrid"></div>
+    <details class="limits">
+      <summary>Límites del análisis</summary>
+      <ul id="limites"></ul>
+    </details>
+    <p class="foot">Datos generados el <span data-k="generado"></span>. Fuentes: Instagram, Facebook y X (vía Apify), SocialBlade y prensa argentina. Comentarios anonimizados.</p>
+  </div>
+</section>
+</main>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script src="vendor/d3.v7.9.0.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

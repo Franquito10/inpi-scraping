@@ -24,3 +24,10 @@ Thumbs.db
 # Env
 .env
 venv/
+
+# Reputacion: datos crudos con usuarios reales y textos sin anonimizar (no se versionan)
+reputacion/datos_raw/
+reputacion/datos/
+reputacion/logs/
+reputacion/dashboard_data/
+reputacion/lotes/*.txt
