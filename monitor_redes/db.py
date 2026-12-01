@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS palabras_alerta (
     chat_id INTEGER NOT NULL, palabra TEXT NOT NULL, PRIMARY KEY (chat_id, palabra)
 );
 CREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor TEXT);
+CREATE TABLE IF NOT EXISTS autorizados (chat_id INTEGER PRIMARY KEY, nombre TEXT, alta TEXT);
 """
 
 CAMPOS_JSON = ("hashtags", "menciones", "temas", "actividades", "lugares")
@@ -252,6 +253,19 @@ class DB:
     def alertas(self, chat_id: int) -> list[str]:
         return [r["palabra"] for r in self.con.execute(
             "SELECT palabra FROM palabras_alerta WHERE chat_id=? ORDER BY palabra", (chat_id,))]
+
+    def autorizar(self, chat_id: int, nombre: str) -> None:
+        with self.lock, self.con:
+            self.con.execute("INSERT OR REPLACE INTO autorizados VALUES (?,?,?)",
+                             (chat_id, nombre, _iso(datetime.now(timezone.utc))))
+
+    def desautorizar(self, chat_id: int) -> None:
+        with self.lock, self.con:
+            self.con.execute("DELETE FROM autorizados WHERE chat_id=?", (chat_id,))
+            self.con.execute("DELETE FROM suscriptores WHERE chat_id=?", (chat_id,))
+
+    def autorizados(self) -> list[dict]:
+        return [dict(r) for r in self.con.execute("SELECT * FROM autorizados ORDER BY alta")]
 
     def get_estado(self, clave: str, defecto: str | None = None) -> str | None:
         r = self.con.execute("SELECT valor FROM estado WHERE clave=?", (clave,)).fetchone()

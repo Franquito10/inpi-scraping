@@ -77,6 +77,26 @@ def partir(texto: str, limite: int = LIMITE) -> list[str]:
     return partes
 
 
+def agrupar_repetidas(pubs: list[dict]) -> list[list[dict]]:
+    """Agrupa la misma publicacion subida a varias redes (mismo autor, mismo comienzo de texto,
+    con menos de 12 h de diferencia). Devuelve grupos ordenados del mas nuevo al mas viejo."""
+    grupos: list[list[dict]] = []
+    for p in sorted(pubs, key=lambda x: x["fecha"], reverse=True):
+        clave = normalizar(" ".join((p["texto"] or "").split()))[:60]
+        t = datetime.fromisoformat(p["fecha"].replace("Z", "+00:00"))
+        for g in grupos:
+            q = g[0]
+            if (len(clave) >= 25 and q["persona_id"] == p["persona_id"]
+                    and p["plataforma"] not in {x["plataforma"] for x in g}
+                    and normalizar(" ".join((q["texto"] or "").split()))[:60] == clave
+                    and abs((datetime.fromisoformat(q["fecha"].replace("Z", "+00:00")) - t).total_seconds()) < 12 * 3600):
+                g.append(p)
+                break
+        else:
+            grupos.append([p])
+    return grupos
+
+
 class TelegramAPI:
     def __init__(self, token: str):
         if not token:
@@ -95,7 +115,7 @@ class TelegramAPI:
 
 
 class Bot:
-    def __init__(self, cfg: dict, db: DB, api=None, backend=None, chats_autorizados=None):
+    def __init__(self, cfg: dict, db: DB, api=None, backend=None, chats_autorizados=None, clave=None):
         self.cfg, self.db = cfg, db
         self.api = api or TelegramAPI(os.environ.get("TELEGRAM_BOT_TOKEN", ""))
         self.backend = backend
@@ -104,7 +124,8 @@ class Bot:
         if chats_autorizados is None:
             chats_autorizados = {int(x) for x in os.environ.get("TELEGRAM_CHAT_IDS", "").replace(";", ",").split(",")
                                  if x.strip().lstrip("-").isdigit()}
-        self.autorizados = set(chats_autorizados)
+        self.admins = set(chats_autorizados)           # los de TELEGRAM_CHAT_IDS
+        self.clave = (os.environ.get("TELEGRAM_CLAVE", "") if clave is None else clave).strip()
         self.resumidor = Resumidor(cfg)
         self.lock_scrap = threading.Lock()
         self.despertar = threading.Event()
@@ -119,9 +140,14 @@ class Bot:
             except Exception as e:
                 log.error("No pude enviar a %s: %s", chat_id, e)
 
+    @property
+    def autorizados(self) -> set[int]:
+        return self.admins | {a["chat_id"] for a in self.db.autorizados()}
+
     def difundir(self, texto: str) -> None:
+        autorizados = self.autorizados
         for s in self.db.suscriptores():
-            if s["chat_id"] in self.autorizados:
+            if s["chat_id"] in autorizados:
                 self.enviar(s["chat_id"], texto)
 
     # ------------------------------------------------------------ formato
@@ -256,7 +282,14 @@ class Bot:
         if malas:
             l.append("\n<b>Cuentas con error</b>")
             l += [f"• {esc(n)} ({NOMBRE_RED[r]}): {esc(_corto(e, 120))}" for n, r, e in malas[:20]]
-        l.append(f"\nCada {self.bcfg.get('intervalo_horas', 3)} h · resumen diario {self.bcfg.get('resumen_diario_hora', '21:00')}")
+        uso = self.db.get_estado("apify_uso")
+        if uso:
+            usado, tope = uso.split("/")
+            l.append(f"\n💵 Gasto Apify del mes: {float(usado):.2f} USD de {float(tope):.2f} USD")
+        horarios = ", ".join(self.bcfg.get("horarios_scraping") or [])
+        l.append(f"Revisa las redes: {horarios or 'cada ' + str(self.bcfg.get('intervalo_horas', 3)) + ' h'}"
+                 f" · resumen diario {self.bcfg.get('resumen_diario_hora', '21:00')}")
+        l.append(f"Personas con acceso al bot: {len(self.autorizados)}")
         l.append("IA: " + ("activa" if self.resumidor.usa_ia else "no (resúmenes por reglas)"))
         return "\n".join(l)
 
@@ -265,8 +298,14 @@ class Bot:
         """Procesa un mensaje y devuelve la respuesta (HTML) o None."""
         texto = (texto or "").strip()
         if chat_id not in self.autorizados:
-            return (f"⛔ Este chat no está autorizado.\nTu chat ID es <code>{chat_id}</code>: agregalo a "
-                    f"TELEGRAM_CHAT_IDS en monitor_redes/.env y reiniciá el bot.")
+            cmd, _, arg = texto.partition(" ")
+            if cmd.split("@")[0].lower() == "/start" and self.clave and arg.strip() == self.clave:
+                self.db.autorizar(chat_id, nombre)
+                self.db.suscribir(chat_id, nombre)
+                log.info("Chat %s (%s) autorizado con la clave", chat_id, nombre)
+                return "✅ Acceso habilitado. Vas a recibir los avisos.\n\n" + AYUDA
+            return ("⛔ Este bot es privado. Si te pasaron una clave, mandá <code>/start CLAVE</code>.\n"
+                    f"(Tu chat ID es <code>{chat_id}</code>)")
         if not texto.startswith("/"):
             persona, _ = self.buscar_persona(texto)
             return self.reporte_persona(persona) if persona else "Escribí /ayuda para ver los comandos."
@@ -370,19 +409,27 @@ class Bot:
                           f"Desde ahora te aviso solo lo nuevo. Probá /semana.")
             return 0
         maximo = self.bcfg.get("max_publicaciones_por_aviso", 15)
-        recientes = sorted(pendientes, key=lambda p: p["fecha"], reverse=True)
-        cuerpo = [f"🆕 <b>{len(pendientes)} publicaciones nuevas</b>"]
+        grupos = agrupar_repetidas(pendientes)
+        personas = len({g[0]["persona_id"] for g in grupos})
+        cuerpo = [f"🆕 <b>{len(grupos)} publicaciones nuevas</b> de {personas} "
+                  f"{'persona' if personas == 1 else 'personas'}"]
         por_persona = defaultdict(list)
-        for p in recientes[:maximo]:
-            por_persona[p["nombre"]].append(p)
+        for g in grupos[:maximo]:
+            por_persona[g[0]["nombre"]].append(g)
         for nombre, lista in por_persona.items():
             cuerpo.append("")
-            cuerpo += [self.fmt_pub(p) for p in lista]
-        if len(pendientes) > maximo:
-            cuerpo.append(f"\n… y {len(pendientes) - maximo} más. /ultimas 30 o /dashboard")
+            for g in lista:
+                linea = self.fmt_pub(g[0])
+                if len(g) > 1:
+                    linea += "\n<i>↳ también en " + ", ".join(
+                        f'<a href="{esc(o["url"])}">{NOMBRE_RED[o["plataforma"]]}</a>' for o in g[1:]) + "</i>"
+                cuerpo.append(linea)
+        if len(grupos) > maximo:
+            cuerpo.append(f"\n… y {len(grupos) - maximo} más. /ultimas 30 o /dashboard")
         mensaje = "\n".join(cuerpo)
+        autorizados = self.autorizados
         for s in self.db.suscriptores():
-            if s["chat_id"] not in self.autorizados:
+            if s["chat_id"] not in autorizados:
                 continue
             self.enviar(s["chat_id"], mensaje)
             palabras = self.db.alertas(s["chat_id"])
@@ -421,24 +468,49 @@ class Bot:
             self.db.set_estado("resumen_diario", hoy)
             self.difundir(self.reporte_periodo(1))
 
+    def toca_scrapear(self, ahora: datetime | None = None) -> bool:
+        """True si paso un horario de scraping de hoy que todavia no se hizo."""
+        ahora = ahora or datetime.now(self.zona)
+        if not self.db.get_estado("ultimo_ciclo"):
+            return True    # primera vez que arranca: carga inicial enseguida
+        horarios = self.bcfg.get("horarios_scraping")
+        if not horarios:   # modo intervalo
+            ultimo = self.db.get_estado("ultimo_ciclo")
+            if not ultimo:
+                return True
+            pasado = ahora - datetime.fromisoformat(ultimo).astimezone(self.zona)
+            return pasado.total_seconds() >= float(self.bcfg.get("intervalo_horas", 3)) * 3600
+        hoy = ahora.strftime("%Y-%m-%d")
+        vencidos = [h for h in horarios if ahora.strftime("%H:%M") >= h]
+        if not vencidos:
+            return False
+        return self.db.get_estado("ultimo_horario") != f"{hoy} {max(vencidos)}"
+
+    def _marcar_ciclo(self, ahora: datetime) -> None:
+        self.db.set_estado("ultimo_ciclo", ahora.isoformat())
+        vencidos = [h for h in (self.bcfg.get("horarios_scraping") or []) if ahora.strftime("%H:%M") >= h]
+        if vencidos:
+            self.db.set_estado("ultimo_horario", f"{ahora.strftime('%Y-%m-%d')} {max(vencidos)}")
+
     def _planificador(self) -> None:
-        intervalo = float(self.bcfg.get("intervalo_horas", 3)) * 3600
-        proxima = time.monotonic()  # primera corrida al arrancar
         while not self.parar.is_set():
-            if time.monotonic() >= proxima or self.despertar.is_set():
+            ahora = datetime.now(self.zona)
+            if self.despertar.is_set() or self.toca_scrapear(ahora):
                 self.despertar.clear()
+                self._marcar_ciclo(ahora)
                 self.ciclo_scraping()
-                proxima = time.monotonic() + intervalo
             self.tal_vez_resumen_diario()
             self.despertar.wait(timeout=30)
 
     # ------------------------------------------------------------ loop
     def correr(self) -> None:
         yo = self.api.llamar("getMe")
-        log.info("Bot @%s iniciado. Chats autorizados: %s", yo.get("username"), sorted(self.autorizados) or "ninguno")
-        if not self.autorizados:
-            log.warning("TELEGRAM_CHAT_IDS vacío: mandale /start al bot para conocer tu chat ID")
-        for cid in self.autorizados:
+        log.info("Bot @%s iniciado. Chats con acceso: %d", yo.get("username"), len(self.autorizados))
+        if not self.autorizados and not self.clave:
+            log.warning("Nadie tiene acceso: definí TELEGRAM_CLAVE (o TELEGRAM_CHAT_IDS) en monitor_redes/.env")
+        elif self.clave:
+            log.info("Para dar acceso a alguien: que le mande al bot  /start %s", self.clave)
+        for cid in self.admins:
             self.db.suscribir(cid, "")
         self.api.llamar("setMyCommands", commands=[
             {"command": c, "description": d} for c, d in [

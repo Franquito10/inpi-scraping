@@ -214,37 +214,51 @@ class ErrorScraping(Exception):
 class ApifyBackend:
     nombre = "apify"
 
-    def __init__(self, token: str, actores: dict, timeout_min: int = 15, sesion=None):
+    def __init__(self, token: str, actores: dict, timeout_min: int = 15, sesion=None,
+                 tope_usd_por_corrida: float | None = None):
         if not token:
             raise ErrorScraping("Falta APIFY_TOKEN (ver monitor_redes/.env.ejemplo)")
         self.token = token
         self.actores = actores
         self.timeout = timeout_min * 60
+        self.tope = tope_usd_por_corrida
+        self.gasto = 0.0          # USD gastados por este proceso (se suma corrida a corrida)
         self.http = sesion or requests.Session()
         self.http.headers["Authorization"] = f"Bearer {token}"
 
-    def _entrada(self, plataforma: str, cuentas: list[dict], dias: int, maximo: int) -> dict:
+    def _entrada(self, plataforma: str, cuentas: list[dict], desde: datetime, maximo: int) -> dict:
+        """Arma la entrada de cada actor pidiendo solo lo publicado desde `desde`
+        (Apify cobra por publicacion devuelta: asi no se paga dos veces lo mismo)."""
         urls = [c["url"] for c in cuentas]
         usuarios = [c["usuario"] for c in cuentas]
-        desde = (datetime.now(timezone.utc) - timedelta(days=dias)).strftime("%Y-%m-%d")
-        if plataforma == "instagram":
+        desde = desde.astimezone(timezone.utc)
+        horas = max(1, int((datetime.now(timezone.utc) - desde).total_seconds() // 3600) + 1)
+        if plataforma == "instagram":   # acepta fecha y hora ISO
             return {"directUrls": urls, "resultsType": "posts", "resultsLimit": maximo,
-                    "onlyPostsNewerThan": desde, "addParentData": False}
-        if plataforma == "facebook":
+                    "onlyPostsNewerThan": desde.strftime("%Y-%m-%dT%H:%M:%SZ"), "addParentData": False}
+        if plataforma == "facebook":    # acepta relativo en horas
             return {"startUrls": [{"url": u} for u in urls], "resultsLimit": maximo,
-                    "onlyPostsNewerThan": desde}
-        if plataforma == "x":
-            return {"twitterHandles": usuarios, "maxItems": maximo * len(usuarios),
-                    "sort": "Latest", "start": desde, "includeSearchTerms": False}
-        if plataforma == "tiktok":
-            return {"profiles": usuarios, "resultsPerPage": maximo, "oldestPostDateUnified": desde,
+                    "onlyPostsNewerThan": f"{horas} hours"}
+        if plataforma == "x":           # solo fecha; X es muy barato, los repetidos casi no cuestan
+            return {"twitterHandles": usuarios, "maxItems": maximo * len(usuarios), "sort": "Latest",
+                    "start": desde.strftime("%Y-%m-%d"), "tweetLanguage": "es", "includeSearchTerms": False}
+        if plataforma == "tiktok":      # filtro por dias (se cobra aparte, pero sale mas barato que repetir)
+            return {"profiles": usuarios, "resultsPerPage": maximo, "profileSorting": "latest",
+                    "excludePinnedPosts": True, "oldestPostDateUnified": desde.strftime("%Y-%m-%d"),
                     "profileScrapeSections": ["videos"], "shouldDownloadVideos": False,
-                    "shouldDownloadCovers": False, "shouldDownloadSubtitles": False}
+                    "shouldDownloadCovers": False}
         raise ValueError(plataforma)
+
+    def uso_mensual(self) -> tuple[float, float]:
+        """(USD consumidos este mes, limite mensual de la cuenta)."""
+        d = self.http.get(f"{API_APIFY}/users/me/limits", timeout=30).json()["data"]
+        return float(d["current"]["monthlyUsageUsd"]), float(d["limits"]["maxMonthlyUsageUsd"])
 
     def _correr_actor(self, actor: str, entrada: dict) -> list[dict]:
         actor_id = actor.replace("/", "~")
-        r = self.http.post(f"{API_APIFY}/acts/{actor_id}/runs", json=entrada, timeout=60)
+        # Apify exige un tope minimo de 0,50 USD por corrida
+        params = {"maxTotalChargeUsd": max(0.5, self.tope)} if self.tope else None
+        r = self.http.post(f"{API_APIFY}/acts/{actor_id}/runs", json=entrada, params=params, timeout=60)
         if r.status_code >= 400:
             raise ErrorScraping(f"Apify {actor}: HTTP {r.status_code} {r.text[:300]}")
         run = r.json()["data"]
@@ -256,7 +270,14 @@ class ApifyBackend:
                 self.http.post(f"{API_APIFY}/actor-runs/{run_id}/abort", timeout=30)
                 raise ErrorScraping(f"Apify {actor}: timeout")
             time.sleep(10)
-            estado = self.http.get(f"{API_APIFY}/actor-runs/{run_id}", timeout=30).json()["data"]["status"]
+            run = self.http.get(f"{API_APIFY}/actor-runs/{run_id}", timeout=30).json()["data"]
+            estado = run["status"]
+        try:  # el costo final puede tardar unos segundos en consolidarse
+            if not run.get("usageTotalUsd"):
+                run = self.http.get(f"{API_APIFY}/actor-runs/{run_id}", timeout=30).json()["data"]
+            self.gasto += float(run.get("usageTotalUsd") or 0)
+        except Exception:
+            pass
         if estado != "SUCCEEDED":
             log.warning("Apify %s termino con estado %s; se usan los items parciales", actor, estado)
         items, offset = [], 0
@@ -272,8 +293,17 @@ class ApifyBackend:
             offset += 1000
         return items
 
-    def scrapear(self, plataforma: str, cuentas: list[dict], dias: int, maximo: int) -> list[dict]:
-        items = self._correr_actor(self.actores[plataforma], self._entrada(plataforma, cuentas, dias, maximo))
+    def scrapear(self, plataforma: str, cuentas: list[dict], desde: datetime, maximo: int) -> list[dict]:
+        if plataforma == "x":
+            # una corrida por cuenta: con varias juntas el actor reparte mal el cupo y algunas quedan vacias
+            items = []
+            for c in cuentas:
+                try:
+                    items += self._correr_actor(self.actores["x"], self._entrada("x", [c], desde, maximo))
+                except ErrorScraping as e:
+                    log.warning("X @%s: %s", c["usuario"], e)
+        else:
+            items = self._correr_actor(self.actores[plataforma], self._entrada(plataforma, cuentas, desde, maximo))
         norm = NORMALIZADORES[plataforma]
         return [p for p in (norm(i) for i in items) if p]
 
@@ -317,9 +347,10 @@ class DemoBackend:
         self.rnd = random.Random(semilla)
         self.por_cuenta = por_cuenta
 
-    def scrapear(self, plataforma: str, cuentas: list[dict], dias: int, maximo: int) -> list[dict]:
+    def scrapear(self, plataforma: str, cuentas: list[dict], desde: datetime, maximo: int) -> list[dict]:
         r, out = self.rnd, []
         ahora = datetime.now(timezone.utc)
+        dias = max(0.1, (ahora - desde).total_seconds() / 86400)
         for c in cuentas:
             for _ in range(r.randint(1, min(maximo, self.por_cuenta))):
                 frase = r.choice(_FRASES)

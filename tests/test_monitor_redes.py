@@ -15,7 +15,8 @@ from monitor_redes.scrapers import norm_instagram, norm_facebook, norm_x, norm_t
 from monitor_redes.analisis import clasificar, resumen_reglas
 from monitor_redes.recolector import recolectar
 from monitor_redes.dashboard import generar_dashboard
-from monitor_redes.bot import Bot, partir
+from monitor_redes.bot import Bot, partir, agrupar_repetidas
+from monitor_redes.recolector import SinPresupuesto
 
 AHORA = datetime.now(timezone.utc)
 ISO = (AHORA - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -66,8 +67,11 @@ class FakeApify:
     """Imita la API HTTP de Apify devolviendo items fijos por actor."""
     nombre = "apify"
 
-    def __init__(self, items_por_actor):
+    def __init__(self, items_por_actor, usado=0.10):
         self.items = items_por_actor
+        self.usado = usado
+        self.params = {}
+        self.todas = {}
         self.headers = {}
         self.entradas = {}
         self._ultimo = None
@@ -82,13 +86,19 @@ class FakeApify:
         def raise_for_status(self):
             pass
 
-    def post(self, url, json=None, timeout=None):
+    def post(self, url, json=None, params=None, timeout=None):
         actor = url.split("/acts/")[1].split("/")[0].replace("~", "/")
         self.entradas[actor] = json
+        self.todas.setdefault(actor, []).append(json)
+        self.params[actor] = params
         self._ultimo = actor
         return self.R({"data": {"id": "run1", "defaultDatasetId": actor.replace("/", "~"), "status": "SUCCEEDED"}})
 
     def get(self, url, params=None, timeout=None):
+        if "/actor-runs/" in url:
+            return self.R({"data": {"status": "SUCCEEDED", "usageTotalUsd": 0.05}})
+        if url.endswith("/users/me/limits"):
+            return self.R({"data": {"current": {"monthlyUsageUsd": self.usado}, "limits": {"maxMonthlyUsageUsd": 5}}})
         actor = url.split("/datasets/")[1].split("/")[0].replace("~", "/")
         return self.R(self.items.get(actor, []) if (params or {}).get("offset", 0) == 0 else [])
 
@@ -144,7 +154,7 @@ def test_recolectar_asigna_y_deduplica(cfg, db, monkeypatch):
     assert por_red["x"]["nombre"] == "Beto Ejemplo"          # usuario con otra capitalizacion
     assert por_red["facebook"]["nombre"] == "Ana Prueba"      # perfil profile.php?id=
     assert "Labor legislativa" in por_red["facebook"]["temas"]
-    assert sesion.entradas["apidojo/tweet-scraper"]["twitterHandles"] == ["AnaPrueba", "betoej"]
+    assert [e["twitterHandles"] for e in sesion.todas["apidojo/tweet-scraper"]] == [["AnaPrueba"], ["betoej"]]
     # segunda corrida: nada nuevo, metricas actualizadas
     IG2 = dict(IG, likesCount=500)
     sesion.items["apify/instagram-scraper"] = [IG2]
@@ -157,7 +167,7 @@ def test_error_de_una_red_no_frena_las_demas(cfg, db):
     class Roto:
         nombre = "x"
 
-        def scrapear(self, red, cuentas, dias, maximo):
+        def scrapear(self, red, cuentas, desde, maximo):
             if red == "x":
                 raise RuntimeError("rate limit")
             return [norm_instagram(IG)] if red == "instagram" else []
@@ -186,7 +196,7 @@ class FakeTelegram:
 def test_bot_comandos_y_avisos(cfg, db):
     tg = FakeTelegram()
     bot = Bot(cfg, db, api=tg, backend=scrapers.DemoBackend(semilla=3), chats_autorizados={111})
-    assert "no está autorizado" in bot.manejar(999, "/hoy")
+    assert "privado" in bot.manejar(999, "/hoy")
     assert "Listo" in bot.manejar(111, "/start", "Yo")
     bot.ciclo_scraping()                       # primera carga: un solo aviso
     assert any("Carga inicial" in p["text"] for m, p in tg.enviados if m == "sendMessage")
@@ -217,3 +227,70 @@ def test_partir_mensajes_largos():
 
 def test_resumen_reglas_sin_publicaciones():
     assert "no publicó" in resumen_reglas("Ana", [])
+
+
+def test_corridas_incrementales_y_tope_por_corrida(cfg, db, monkeypatch):
+    monkeypatch.setattr(scrapers.time, "sleep", lambda s: None)
+    sesion = FakeApify({})
+    backend = ApifyBackend("tok", cfg["scraping"]["actores"], sesion=sesion, tope_usd_por_corrida=1.0)
+    recolectar(cfg, db, backend=backend)                      # primera vez: dias_iniciales
+    ig = sesion.entradas["apify/instagram-scraper"]["onlyPostsNewerThan"]
+    assert ig[:10] == (AHORA - timedelta(days=cfg["scraping"]["dias_iniciales"])).strftime("%Y-%m-%d")
+    assert sesion.params["apify/instagram-scraper"] == {"maxTotalChargeUsd": 1.0}
+    recolectar(cfg, db, backend=backend)                      # segunda: solo lo nuevo (~2 h de margen)
+    assert sesion.entradas["apify/facebook-posts-scraper"]["onlyPostsNewerThan"] in ("2 hours", "3 hours")
+    ig2 = datetime.fromisoformat(sesion.entradas["apify/instagram-scraper"]["onlyPostsNewerThan"].replace("Z", "+00:00"))
+    assert timedelta(hours=1) < AHORA - ig2 < timedelta(hours=3)
+    assert sesion.entradas["apidojo/tweet-scraper"]["tweetLanguage"] == "es"
+    # gasto propio: 5 corridas (FB, X x2, IG, TikTok) x 0,05 USD por cada recoleccion
+    assert db.get_estado("apify_uso") == "0.5000/6.00"
+
+
+def test_presupuesto_agotado_frena(cfg, db):
+    backend = ApifyBackend("tok", cfg["scraping"]["actores"], sesion=FakeApify({}, usado=4.6))
+    with pytest.raises(SinPresupuesto):
+        recolectar(cfg, db, backend=backend)
+
+
+def test_acceso_con_clave(cfg, db):
+    bot = Bot(cfg, db, api=FakeTelegram(), chats_autorizados=set(), clave="tucuman2026")
+    assert "privado" in bot.manejar(555, "/start otra")
+    assert "Acceso habilitado" in bot.manejar(555, "/start tucuman2026", "Juan")
+    assert 555 in bot.autorizados
+    assert "privado" not in bot.manejar(555, "/semana")
+    assert [s["chat_id"] for s in db.suscriptores()] == [555]
+
+
+def test_agrupar_misma_publicacion_en_varias_redes():
+    base = {"persona_id": 1, "texto": "Vamos a transformar el CIAM en un Hospital Veterinario Municipal"}
+    pubs = [dict(base, plataforma="facebook", fecha="2026-12-01T00:37:30Z", url="f"),
+            dict(base, plataforma="instagram", fecha="2026-12-01T00:37:21Z", url="i"),
+            dict(base, plataforma="tiktok", fecha="2026-12-01T00:39:56Z", url="t"),
+            dict(base, plataforma="x", fecha="2026-11-20T00:00:00Z", url="x"),          # otro dia
+            dict(base, persona_id=2, plataforma="x", fecha="2026-12-01T00:40:00Z", url="y")]  # otra persona
+    grupos = agrupar_repetidas(pubs)
+    assert sorted(len(g) for g in grupos) == [1, 1, 3]
+
+
+def test_horarios_de_scraping(cfg, db):
+    bot = Bot(cfg, db, api=FakeTelegram(), chats_autorizados={1})
+    bot.bcfg["horarios_scraping"] = ["12:30", "20:30"]
+    z = bot.zona
+    t = lambda d, h, m: datetime(2026, 12, d, h, m, tzinfo=z)
+    assert bot.toca_scrapear(t(1, 9, 0))            # primera vez: carga inicial enseguida
+    bot._marcar_ciclo(t(1, 9, 0))
+    assert not bot.toca_scrapear(t(1, 10, 0))
+    assert bot.toca_scrapear(t(1, 12, 31))
+    bot._marcar_ciclo(t(1, 12, 31))
+    assert not bot.toca_scrapear(t(1, 13, 0))
+    assert bot.toca_scrapear(t(1, 20, 45))
+    bot._marcar_ciclo(t(1, 20, 45))
+    assert not bot.toca_scrapear(t(2, 9, 0))         # al dia siguiente espera al primer horario
+    assert bot.toca_scrapear(t(2, 12, 30))
+
+
+def test_tope_propio_con_cuenta_compartida(cfg, db):
+    backend = ApifyBackend("tok", cfg["scraping"]["actores"], sesion=FakeApify({}, usado=1.0))
+    db.set_estado("gasto:" + datetime.now(timezone.utc).strftime("%Y-%m"), "6.01")
+    with pytest.raises(SinPresupuesto, match="Este monitor"):
+        recolectar(cfg, db, backend=backend)

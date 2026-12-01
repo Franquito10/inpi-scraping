@@ -12,21 +12,54 @@ planilla `Redes c rech.xlsx` (legisladores, concejales SMT, diputados y militant
 
 ```
 planilla.xlsx ─► personas.yaml ─► scraping (Apify) ─► SQLite ─► análisis ─┬─► dashboard.html
-                                       ▲ cada 3 h                         └─► bot de Telegram
+                                       ▲ 4 veces/día                      └─► bot de Telegram
 ```
 
-## Por qué Apify
+## Instalación en Windows (tu PC)
 
-Facebook, Instagram, X y TikTok bloquean el acceso anónimo desde scripts (piden login, cortan por IP
-o cambian el HTML seguido). [Apify](https://apify.com) mantiene scrapers para cada red con proxies, y
-se paga por resultado. Hay crédito gratuito mensual para probar. Los actores que se usan están en
-`config.yaml` y se pueden cambiar por otros equivalentes.
+1. **Python**: instalalo desde [python.org](https://www.python.org/downloads/). En el instalador
+   tildá **"Add python.exe to PATH"**.
+2. **Bajá el proyecto**: en GitHub, repo `inpi-scraping`, rama `claude/upbeat-volta-6of5nw`,
+   botón **Code → Download ZIP**. Descomprimilo, por ejemplo en `C:\monitor`.
+3. **Doble clic en `monitor_redes\instalar.bat`**. Instala todo y abre `monitor_redes\.env`
+   para que pegues los tokens (o copiá ahí el `.env` que ya viene armado).
+4. **Base con la carga inicial**: copiá `redes.db` a la carpeta `datos\redes\`, así no se paga
+   de nuevo el último mes.
+5. **Doble clic en `monitor_redes\iniciar_bot.bat`**. Dejá la ventana abierta (se puede
+   minimizar). Si se corta internet, reintenta solo.
+6. Opcional: **`monitor_redes\arranque_automatico.bat`** hace que arranque solo al prender la PC.
+   Configurá Windows para que **no entre en suspensión**: si la PC duerme, el bot no avisa.
 
-Para gastar poco, cada corrida trae solo los **últimos 2 días** (`dias_atras`). La primera vez se hace
-una carga de 30 días. Revisá el consumo en la consola de Apify los primeros días y ajustá
-`intervalo_horas` / `max_por_cuenta` si hace falta.
+El dashboard queda en `datos\redes\dashboard.html` (se actualiza en cada revisión), y también
+se pide desde Telegram con `/dashboard`.
 
-## Instalación
+## Dar acceso a otra persona
+
+En `monitor_redes\.env` está `TELEGRAM_CLAVE`. La persona busca el bot en Telegram
+(**@Redestucmk_bot**) y le manda:
+
+```
+/start LA_CLAVE
+```
+
+Desde ese momento recibe los avisos y puede usar todos los comandos. Sin la clave, el bot no le
+responde nada útil a nadie.
+
+## Apify y gasto
+
+Facebook, Instagram, X y TikTok bloquean a los scripts. [Apify](https://apify.com) mantiene scrapers
+para cada red y **cobra por publicación devuelta**. Para gastar lo mínimo:
+
+- La primera carga trae 30 días. Después, **cada revisión pide solo lo publicado desde la anterior**,
+  así no se paga dos veces lo mismo.
+- Revisa 4 veces por día (`horarios_scraping` en `config.yaml`, hora de Tucumán).
+- **La cuenta de Apify es compartida** con el proyecto de análisis de reputación digital. Por eso
+  este monitor **cuenta solo lo que gasta él** y se frena solo al llegar a `presupuesto_usd_mes`
+  (6 USD). Tampoco arranca si a la cuenta le quedan menos de 0,50 USD. En los dos casos avisa
+  por Telegram. El gasto se ve con `/estado`.
+- Ninguna corrida puede gastar más de 1 USD (`tope_usd_por_red_y_corrida`).
+
+## Instalación en Linux/Mac (o servidor)
 
 Requiere Python 3.10+.
 
@@ -40,7 +73,8 @@ Copiá `monitor_redes/.env.ejemplo` a `monitor_redes/.env` y completá:
 |---|---|
 | `APIFY_TOKEN` | apify.com → Settings → API & Integrations |
 | `TELEGRAM_BOT_TOKEN` | En Telegram hablale a **@BotFather** → `/newbot` |
-| `TELEGRAM_CHAT_IDS` | Iniciá el bot y mandale `/start`: te responde tu chat ID. Varios separados por coma (sirve un grupo) |
+| `TELEGRAM_CLAVE` | Una clave cualquiera: quien le mande `/start CLAVE` al bot recibe los avisos |
+| `TELEGRAM_CHAT_IDS` | Opcional: chats con acceso fijo, separados por coma |
 | `ANTHROPIC_API_KEY` | Opcional. console.anthropic.com. Sin esto los resúmenes se arman por reglas |
 
 ## Uso
@@ -51,20 +85,20 @@ Todo se corre desde la raíz del repo:
 # 1. Cargar la planilla (ya está hecho: monitor_redes/personas.yaml). Repetir si cambia el Excel
 python -m monitor_redes importar "Redes c rech.xlsx"
 
-# 2. Carga inicial: últimos 30 días de todas las cuentas (+ genera el dashboard)
-python -m monitor_redes scrapear --dias 30
+# 2. Scrapear: la primera vez trae 30 días; después, solo lo nuevo (+ genera el dashboard)
+python -m monitor_redes scrapear
 
 # 3. Ver el dashboard
 python -m monitor_redes dashboard --abrir
 
-# 4. Dejar corriendo el bot: scrapea cada 3 h, avisa lo nuevo y resume a las 21:00
+# 4. Dejar corriendo el bot: revisa 4 veces por día, avisa lo nuevo y resume a las 21:00
 python -m monitor_redes bot
 ```
 
 Otros comandos:
 
 ```bash
-python -m monitor_redes scrapear --red instagram --persona "Pepe Seleme"
+python -m monitor_redes scrapear --red instagram --persona "Pepe Seleme" --dias 7
 python -m monitor_redes estado          # cuentas, último scraping, errores por cuenta
 python -m monitor_redes reclasificar    # si editás los diccionarios de analisis.py
 python -m monitor_redes demo --abrir    # prueba todo con personas y datos FICTICIOS, sin tokens
@@ -87,9 +121,10 @@ tiene que quedar prendido en una PC o en un servidor chico (un VPS de los más b
 | `/actualizar` · `/estado` | Scrapear ya / ver último scraping y cuentas con error |
 | `/dashboard` | Te manda el dashboard como archivo HTML para abrir en el celular |
 
-Avisos automáticos: después de cada scraping llegan las publicaciones nuevas agrupadas por persona.
+Avisos automáticos: después de cada revisión llegan las publicaciones nuevas agrupadas por persona.
+Si alguien sube lo mismo a varias redes, llega un solo aviso ("también en Instagram, TikTok").
 La primera carga no se envía completa, para no inundar el chat. A la hora de `resumen_diario_hora`
-llega el resumen del día. Solo responde a los chats de `TELEGRAM_CHAT_IDS`.
+llega el resumen del día. Solo responde a quien entró con la clave (o a los chats de `TELEGRAM_CHAT_IDS`).
 
 ## Dashboard
 
@@ -110,7 +145,7 @@ cargo, red, tema, actividad y texto. Incluye:
 - **Personas/cuentas**: editá `monitor_redes/personas.yaml` o reimportá el Excel.
 - **Temas, actividades y lugares**: diccionarios al principio de `monitor_redes/analisis.py`.
   Después de editarlos, corré `reclasificar`.
-- **Frecuencia, hora del resumen, modelo de IA y actores de Apify**: `monitor_redes/config.yaml`.
+- **Horarios, hora del resumen, presupuesto, modelo de IA y actores de Apify**: `monitor_redes/config.yaml`.
 
 ## Tests
 

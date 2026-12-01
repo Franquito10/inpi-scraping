@@ -19,7 +19,44 @@ def crear_backend(cfg: dict):
     if nombre == "demo":
         return DemoBackend()
     return ApifyBackend(os.environ.get("APIFY_TOKEN", ""), sc.get("actores") or {},
-                        sc.get("timeout_minutos", 15))
+                        sc.get("timeout_minutos", 15),
+                        tope_usd_por_corrida=sc.get("tope_usd_por_red_y_corrida"))
+
+
+class SinPresupuesto(ErrorScraping):
+    pass
+
+
+def _mes() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m")
+
+
+def gasto_propio(db: DB) -> float:
+    """USD que gasto ESTE monitor en el mes (la cuenta de Apify puede ser compartida)."""
+    return float(db.get_estado(f"gasto:{_mes()}", "0") or 0)
+
+
+def controlar_presupuesto(cfg: dict, db: DB, backend) -> tuple[float, float] | None:
+    """Frena el scraping si este monitor llego a su tope mensual, o si a la cuenta de Apify
+    (compartida con otros proyectos) le queda menos de `reserva_cuenta_usd`."""
+    if not hasattr(backend, "uso_mensual"):
+        return None
+    sc = cfg.get("scraping") or {}
+    propio, tope = gasto_propio(db), float(sc.get("presupuesto_usd_mes") or 1e9)
+    if propio >= tope:
+        raise SinPresupuesto(f"Este monitor ya gastó {propio:.2f} USD de su tope de {tope:.2f} USD del mes. "
+                             f"Scraping pausado hasta el mes que viene (o subí presupuesto_usd_mes).")
+    try:
+        usado, limite = backend.uso_mensual()
+    except Exception as e:
+        log.warning("No pude consultar el gasto de Apify: %s", e)
+        return propio, tope
+    reserva = float(sc.get("reserva_cuenta_usd", 0.5))
+    if usado >= limite - reserva:
+        raise SinPresupuesto(f"La cuenta de Apify (compartida) ya usó {usado:.2f} de {limite:.2f} USD del mes. "
+                             f"Scraping pausado para no dejar sin crédito a los otros proyectos.")
+    db.set_estado("apify_cuenta", f"{usado:.4f}/{limite:.2f}")
+    return propio, tope
 
 
 def _claves(texto: str) -> set[str]:
@@ -58,14 +95,18 @@ def _asignar(pub: dict, idx: dict, cuentas: list[dict]) -> dict | None:
     return None
 
 
-def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: str | None = None) -> dict:
+def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: str | None = None,
+               dias: int | None = None) -> dict:
+    """Scrapea. Sin `dias`, cada red trae solo lo publicado desde su ultima corrida exitosa
+    (con 2 h de margen); la primera vez trae `dias_iniciales`. Con `dias`, fuerza ese rango."""
     sc = cfg.get("scraping") or {}
     backend = backend or crear_backend(cfg)
-    dias, maximo = sc.get("dias_atras", 7), sc.get("max_por_cuenta", 30)
+    maximo = sc.get("max_por_cuenta", 10)
     plataformas = plataformas or sc.get("plataformas") or list(PLATAFORMAS)
     inicio = datetime.now(timezone.utc)
-    corte = inicio - timedelta(days=dias + 1)
     nuevas, actualizadas, errores = [], 0, []
+    presupuesto = controlar_presupuesto(cfg, db, backend)
+    gasto_inicial = getattr(backend, "gasto", 0.0)
 
     personas = db.personas()
     if solo_persona:
@@ -76,9 +117,16 @@ def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: 
                    for p in personas if red in p["cuentas"]]
         if not cuentas:
             continue
-        log.info("%s: %d cuentas", NOMBRE_RED[red], len(cuentas))
+        ultimo = db.get_estado(f"ultimo_ok:{red}")
+        if dias is None and ultimo and not solo_persona:
+            desde = datetime.fromisoformat(ultimo) - timedelta(hours=2)
+            desde = max(desde, inicio - timedelta(days=sc.get("dias_iniciales", 7)))
+        else:
+            desde = inicio - timedelta(days=dias or sc.get("dias_iniciales", 7))
+        corte = desde - timedelta(days=1)
+        log.info("%s: %d cuentas, desde %s", NOMBRE_RED[red], len(cuentas), desde.strftime("%d/%m %H:%M UTC"))
         try:
-            pubs = backend.scrapear(red, cuentas, dias, maximo)
+            pubs = backend.scrapear(red, cuentas, desde, maximo)
         except (ErrorScraping, Exception) as e:  # una red caida no frena las otras
             log.error("%s fallo: %s", NOMBRE_RED[red], e)
             errores.append(f"{NOMBRE_RED[red]}: {e}")
@@ -110,10 +158,18 @@ def recolectar(cfg: dict, db: DB, backend=None, plataformas=None, solo_persona: 
             log.warning("%s: %d publicaciones sin persona asignada", NOMBRE_RED[red], sin_asignar)
         for c in cuentas:
             db.marcar_cuenta(c["persona_id"], red, None)
+        if not solo_persona:
+            db.set_estado(f"ultimo_ok:{red}", inicio.isoformat())
 
     fin = datetime.now(timezone.utc)
     db.registrar_corrida(inicio, fin, getattr(backend, "nombre", "?"), len(nuevas), actualizadas, errores)
     log.info("Corrida terminada: %d nuevas, %d actualizadas, %d errores", len(nuevas), actualizadas, len(errores))
+    if presupuesto:
+        gastado = getattr(backend, "gasto", 0.0) - gasto_inicial
+        total = gasto_propio(db) + gastado
+        db.set_estado(f"gasto:{_mes()}", f"{total:.4f}")
+        db.set_estado("apify_uso", f"{total:.4f}/{presupuesto[1]:.2f}")
+        log.info("Corrida: %.3f USD · este monitor lleva %.2f de %.2f USD en el mes", gastado, total, presupuesto[1])
     return {"nuevas": nuevas, "actualizadas": actualizadas, "errores": errores}
 
 

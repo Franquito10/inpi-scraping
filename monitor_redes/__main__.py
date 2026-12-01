@@ -48,10 +48,9 @@ def cmd_scrapear(cfg, a):
     from .recolector import recolectar
     if a.backend:
         cfg["scraping"]["backend"] = a.backend
-    if a.dias:
-        cfg["scraping"]["dias_atras"] = a.dias
     db = _db(cfg)
-    res = recolectar(cfg, db, plataformas=[a.red] if a.red else None, solo_persona=slug(a.persona) if a.persona else None)
+    res = recolectar(cfg, db, plataformas=[a.red] if a.red else None,
+                     solo_persona=slug(a.persona) if a.persona else None, dias=a.dias)
     print(f"✔ {len(res['nuevas'])} publicaciones nuevas, {res['actualizadas']} actualizadas")
     for e in res["errores"]:
         print(f"  ⚠ {e}")
@@ -110,8 +109,7 @@ def cmd_demo(cfg, a):
                  "cuentas": {r: {"url": f"https://example.com/{r}/{slug(p['nombre'])}", "usuario": slug(p["nombre"])}
                              for r in PLATAFORMAS}} for p in PERSONAS_DEMO]
     db.sincronizar_personas(personas)
-    cfg["scraping"]["dias_atras"] = 30
-    res = recolectar(cfg, db, backend=DemoBackend(semilla=7, por_cuenta=12))
+    res = recolectar(cfg, db, backend=DemoBackend(semilla=7, por_cuenta=12), dias=30)
     ruta = generar_dashboard(cfg, db, titulo="Monitor de Redes · DEMO (datos ficticios)")
     print(f"✔ Demo: {len(res['nuevas'])} publicaciones ficticias · dashboard en {ruta}")
     if a.abrir:
@@ -128,7 +126,7 @@ def main(argv=None):
     s = sub.add_parser("scrapear", help="scrapear publicaciones")
     s.add_argument("--red", choices=PLATAFORMAS)
     s.add_argument("--persona", help="solo esta persona (nombre)")
-    s.add_argument("--dias", type=int, help="traer los ultimos N dias (pisa config.yaml)")
+    s.add_argument("--dias", type=int, help="forzar: traer los ultimos N dias (por defecto, solo lo nuevo)")
     s.add_argument("--backend", choices=["apify", "demo"])
     s.add_argument("--sin-dashboard", action="store_true")
     s = sub.add_parser("dashboard", help="generar dashboard HTML")

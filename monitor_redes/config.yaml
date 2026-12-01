@@ -10,8 +10,13 @@ rutas:
 
 scraping:
   backend: "apify"            # apify | demo
-  dias_atras: 2               # cada corrida trae los ultimos N dias (la 1ra vez usar --dias 30)
-  max_por_cuenta: 30          # tope de publicaciones por cuenta y corrida
+  dias_iniciales: 30          # la primera vez trae los ultimos N dias; despues, solo lo nuevo
+  max_por_cuenta: 15          # tope de publicaciones por cuenta y corrida
+  # Control de gasto. La cuenta de Apify (plan Starter, 19 USD/mes) es COMPARTIDA con
+  # otro proyecto (analisis de reputacion digital): cada uno tiene su propio tope.
+  presupuesto_usd_mes: 6      # tope de ESTE monitor; al llegar se pausa el scraping y avisa
+  reserva_cuenta_usd: 0.5     # no arrancar si a la cuenta le queda menos que esto
+  tope_usd_por_red_y_corrida: 1.0   # ninguna corrida de una red puede gastar mas (minimo Apify: 0,50)
   plataformas: ["facebook", "x", "instagram", "tiktok"]
   # Actores de Apify (https://apify.com/store). Se pueden cambiar por otros equivalentes.
   actores:
@@ -27,6 +32,6 @@ analisis:
     modelo: "claude-sonnet-5-5"
 
 bot:
-  intervalo_horas: 3          # cada cuanto scrapea y avisa novedades
+  horarios_scraping: ["09:00", "13:00", "17:00", "20:30"]   # hora de Tucuman; cada corrida paga solo lo nuevo
   resumen_diario_hora: "21:00"
   max_publicaciones_por_aviso: 15
