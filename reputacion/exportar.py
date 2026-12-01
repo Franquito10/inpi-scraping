@@ -13,7 +13,8 @@ import normalizar as N
 from hitos import HITOS
 
 SITE = Path(__file__).parent / "site"
-GRUPO = {"ig_propio": "comunidad", "fb_propio": "comunidad", "ig_terceros": "externo", "x": "externo"}
+GRUPO = {"ig_propio": "comunidad", "fb_propio": "comunidad", "ig_terceros": "externo", "x": "externo",
+         "ig_medios": "externo", "youtube": "externo", "tiktok": "externo"}
 
 
 def limpiar(o):
@@ -43,8 +44,16 @@ def main():
     v = it[it["valido"]]
 
     seg = E.segmentos_robusto(it)
+    Pall = E.nivel_post(it)
+    ext = Pall[Pall["seg"].isin(["ig_terceros", "ig_medios", "youtube", "tiktok"])]
+    mp, lp, hp = E.boot_media(ext["p_pos"])
+    mn, ln, hn = E.boot_media(ext["p_neg"])
+    ext_agg = {"ext_pct_pos": mp, "ext_pos_lo": lp, "ext_pos_hi": hp, "ext_pct_neg": mn, "ext_neg_lo": ln,
+               "ext_neg_hi": hn, "ext_piezas_total": int(len(ext)), "ext_textos_total": int(ext["n"].sum())}
     lg = E.logit_cluster(it)
     kap = E.kappa()
+    kap_ext = E.kappa("fiabilidad_ext")
+    vis = E.sesgo_visibilidad(it)
     men = E.mensual_robusto(it)
     P = E.nivel_post(it)
 
@@ -87,6 +96,7 @@ def main():
     posts_all = pd.concat([N.posts_instagram(), N.posts_facebook()], ignore_index=True).set_index("post_id")
     prof["texto"] = prof["post_id"].map(lambda i: E.anonimizar(posts_all["texto"].get(i, ""))[:120])
     prof["url"] = prof["post_id"].map(lambda i: posts_all["url"].get(i, ""))
+    prof = prof[prof["seg"].isin(["ig_propio", "fb_propio", "ig_terceros"])]
     prof["plataforma"] = prof["seg"].map({"ig_propio": "Instagram", "fb_propio": "Facebook", "ig_terceros": "Instagram"})
     prof["cuenta"] = prof["cuenta"].fillna("JulianSanteroOficial")
     prof = prof.assign(p_pos=(100 * prof["p_pos"]).round(1), p_neg=(100 * prof["p_neg"]).round(1))
@@ -146,6 +156,10 @@ def main():
         "seguidores_total": int(sum(p["seguidores"] or 0 for p in plataformas)),
         "posts_con_sentimiento": int((P["seg"] == "ig_propio").sum()),
         **{f"x_{k}": val for k, val in x_op.items()}, **lg, **kap, **cal_extra, **seg_muestra, **senales,
+        **{f"ext_{k}": val for k, val in kap_ext.items()}, **{f"vis_{k}": val for k, val in vis.items()},
+        **ext_agg,
+        "ext_textos": int(it["seg"].isin(["ig_medios", "youtube", "tiktok"]).sum()),
+        "ext_piezas": int(it[it["seg"].isin(["ig_medios", "youtube", "tiktok"])]["post_id"].nunique()),
     }
     data = {"resumen": resumen, "segmentos": registros(seg), "mensual": registros(men),
             "x_mensual": registros(xm), "motivos": registros(motivos), "publicaciones": registros(pub),

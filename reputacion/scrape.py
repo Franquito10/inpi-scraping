@@ -196,6 +196,79 @@ def ig_perfiles_comentaristas(n=200, semilla=7):
 PASOS[ig_perfiles_comentaristas.__name__] = ig_perfiles_comentaristas
 
 
+# ------------------------------------------------------------ ampliacion: publico externo
+def serp_medios():
+    """Descubre posts/videos de medios y terceros sobre Santero (2025-2026) via Google."""
+    q = "\n".join([
+        'site:instagram.com/p "Santero" (Carburando OR Campeones OR "Fox Sports" OR TyC OR SoloTC)',
+        'site:instagram.com/reel "Santero" (Carburando OR Campeones OR "Fox Sports" OR TyC)',
+        'site:instagram.com "Julián Santero" "Última Vuelta"',
+        'site:instagram.com "Santero" Canapino Viedma 2026',
+        'site:instagram.com "Santero" "casi amateur"',
+    ])
+    return run_actor("apify/google-search-scraper", {
+        "queries": q, "maxPagesPerQuery": 1, "countryCode": "ar", "languageCode": "es",
+    }, max_usd=0.5, nombre="serp_medios", timeout_s=900)
+
+
+def yt_busqueda():
+    return run_actor("streamers/youtube-scraper", {
+        "searchQueries": ["Julián Santero", "Santero Canapino", "Santero Última Vuelta casi amateur"],
+        "maxResults": 12, "maxResultsShorts": 0, "maxResultStreams": 0,
+    }, max_usd=0.15, nombre="yt_busqueda", timeout_s=1200)
+
+
+def tt_busqueda():
+    return run_actor("clockworks/tiktok-scraper", {
+        "searchQueries": ["Julián Santero", "Santero TC"], "resultsPerPage": 20,
+    }, max_usd=0.5, nombre="tt_busqueda", timeout_s=1200)
+
+
+PASOS.update({f.__name__: f for f in (serp_medios, yt_busqueda, tt_busqueda)})
+
+
+IG_MEDIOS = ["https://www.instagram.com/reel/DVOHyLHjw-K/", "https://www.instagram.com/reel/DVmNgSRCWVt/",
+             "https://www.instagram.com/p/DQheko-jhr5/", "https://www.instagram.com/reel/DfXvg_ECSZS/",
+             "https://www.instagram.com/reel/DeAaC_BP1Iz/", "https://www.instagram.com/p/DgVi3mYJaF0/",
+             "https://www.instagram.com/p/DgX1E-4ERQU/", "https://www.instagram.com/reel/DgVCZqtNCLE/"]
+YT_VIDEOS = ["xLLSS3Qxa7I", "kDxa9EXRt7Y", "FqZEW2iZDvk", "CGBPjYHhSoQ", "0qbGHCjrSCE", "CH2akupi58s",
+             "Sv2Ogt2_7bo", "b04KmYKJCEQ", "jmG4ISx1IAQ"]
+TT_VIDEOS = ["https://www.tiktok.com/@velocisimo/video/7511055563346758918",
+             "https://www.tiktok.com/@actc.retro/video/7511787868608531768",
+             "https://www.tiktok.com/@fedecoppariok/video/7511192192644304134",
+             "https://www.tiktok.com/@estiraelfrenajeoficial/video/7553450619386825995",
+             "https://www.tiktok.com/@argentinostuercas/video/7605063173133176084",
+             "https://www.tiktok.com/@pole.posicin/video/7700683056780250388",
+             "https://www.tiktok.com/@carburandotv/video/7706628440853826837",
+             "https://www.tiktok.com/@carburandotv/video/7713321271370534164",
+             "https://www.tiktok.com/@alospits01/video/7713660234383805717",
+             "https://www.tiktok.com/@carburandotv/video/7714105022841228565"]
+
+
+def ig_medios_posts():
+    return run_actor("apify/instagram-scraper", {"directUrls": IG_MEDIOS, "resultsType": "details", "resultsLimit": 1},
+                     max_usd=0.1, nombre="ig_medios_posts", timeout_s=900)
+
+
+def ig_medios_comentarios():
+    return run_actor("apify/instagram-comment-scraper", {"directUrls": IG_MEDIOS, "resultsLimit": 60,
+                     "includeNestedComments": False}, max_usd=1.2, nombre="ig_medios_comentarios", timeout_s=1800)
+
+
+def yt_comentarios():
+    return run_actor("streamers/youtube-comments-scraper", {
+        "startUrls": [{"url": f"https://www.youtube.com/watch?v={v}"} for v in YT_VIDEOS],
+        "maxComments": 80, "sortCommentsBy": "NEWEST_FIRST"}, max_usd=0.5, nombre="yt_comentarios", timeout_s=1800)
+
+
+def tt_comentarios():
+    return run_actor("clockworks/tiktok-comments-scraper", {"postURLs": TT_VIDEOS, "commentsPerPost": 60,
+                     "maxRepliesPerComment": 0}, max_usd=0.7, nombre="tt_comentarios", timeout_s=1800)
+
+
+PASOS.update({f.__name__: f for f in (ig_medios_posts, ig_medios_comentarios, yt_comentarios, tt_comentarios)})
+
+
 if __name__ == "__main__":
     for paso in sys.argv[1:]:
         PASOS[paso]()

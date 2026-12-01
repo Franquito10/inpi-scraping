@@ -37,7 +37,8 @@ def run_actor(actor_id: str, run_input: dict, max_usd: float, nombre: str,
         params={"maxTotalChargeUsd": max_usd, "memory": memory_mb},
         json=run_input, headers=_headers(), timeout=60,
     )
-    r.raise_for_status()
+    if not r.ok:
+        raise RuntimeError(f"Apify {r.status_code}: {r.text[:400]}")
     run = r.json()["data"]
     run_id = run["id"]
     t0 = time.time()

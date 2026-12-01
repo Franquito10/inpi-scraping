@@ -180,3 +180,68 @@ if __name__ == "__main__":
     p = posts_instagram()
     c = comentarios_instagram(p)
     print(p.groupby(["cuenta"]).size(), len(c))
+
+
+# ------------------------------------------------------------ publico externo ampliado
+HOY = pd.Timestamp("2026-12-01", tz="UTC")
+
+
+def _fecha_relativa(txt):
+    """'2 weeks ago' -> fecha aproximada respecto del dia de corte (YouTube no da fecha exacta)."""
+    m = re.match(r"(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago", str(txt or ""))
+    if not m:
+        return pd.NaT
+    n, u = int(m.group(1)), m.group(2)
+    dias = {"second": 0, "minute": 0, "hour": 0, "day": 1, "week": 7, "month": 30.44, "year": 365.25}[u] * n
+    return HOY - pd.Timedelta(days=dias)
+
+
+def externos():
+    """Posts/videos de terceros (medios en IG, YouTube, TikTok) y sus comentarios."""
+    posts, coms = [], []
+    for p in _load("ig_medios_posts"):
+        posts.append({"plataforma": "instagram", "origen": "medios", "cuenta": p.get("ownerUsername"),
+                      "post_id": p.get("shortCode"), "url": p.get("url"), "fecha": p.get("timestamp"),
+                      "texto": p.get("caption") or "", "comentarios": p.get("commentsCount")})
+    meta_ig = {p["post_id"]: p for p in posts}
+    for c in _load("ig_medios_comentarios"):
+        m = re.search(r"/(?:p|reel)/([^/?#]+)", c.get("postUrl") or "")
+        pid = m.group(1) if m else None
+        if pid not in meta_ig:
+            continue
+        coms.append({"plataforma": "instagram", "fuente": "medios", "seg": "ig_medios", "origen": "tercero",
+                     "cuenta_post": meta_ig[pid]["cuenta"], "post_id": pid, "post_fecha": meta_ig[pid]["fecha"],
+                     "comentario_id": "igm_" + str(c.get("id")), "fecha": c.get("timestamp"), "texto": c.get("text") or "",
+                     "likes": c.get("likesCount") or 0, "autor": seudonimo(c.get("ownerUsername")),
+                     "autor_es_santero": (c.get("ownerUsername") or "").lower() == SANTERO_IG})
+    vids = {v.get("id"): v for v in _load("yt_busqueda") if v.get("id")}
+    for vid, v in vids.items():
+        posts.append({"plataforma": "youtube", "origen": "medios", "cuenta": v.get("channelName"), "post_id": vid,
+                      "url": v.get("url"), "fecha": v.get("date"), "texto": v.get("title") or "",
+                      "comentarios": v.get("commentsCount")})
+    for c in _load("yt_comentarios"):
+        v = vids.get(c.get("videoId"), {})
+        autor = c.get("author") or ""
+        coms.append({"plataforma": "youtube", "fuente": "videos", "seg": "youtube", "origen": "tercero",
+                     "cuenta_post": v.get("channelName"), "post_id": c.get("videoId"), "post_fecha": v.get("date"),
+                     "comentario_id": "yt_" + str(c.get("cid")), "fecha": _fecha_relativa(c.get("publishedTimeText")),
+                     "texto": c.get("comment") or "", "likes": c.get("voteCount") or 0, "autor": seudonimo(autor),
+                     "autor_es_santero": "santero" in autor.lower() or bool(c.get("authorIsChannelOwner") and "santero" in str(v.get("channelName", "")).lower())})
+    tts = {}
+    for v in _load("tt_busqueda"):
+        tts[str(v.get("webVideoUrl"))] = v
+        posts.append({"plataforma": "tiktok", "origen": "medios", "cuenta": (v.get("authorMeta") or {}).get("name"),
+                      "post_id": str(v.get("id")), "url": v.get("webVideoUrl"), "fecha": v.get("createTimeISO"),
+                      "texto": v.get("text") or "", "comentarios": v.get("commentCount")})
+    for c in _load("tt_comentarios"):
+        v = tts.get(str(c.get("videoWebUrl")), {})
+        coms.append({"plataforma": "tiktok", "fuente": "videos", "seg": "tiktok", "origen": "tercero",
+                     "cuenta_post": (v.get("authorMeta") or {}).get("name"), "post_id": str(v.get("id")),
+                     "post_fecha": v.get("createTimeISO"), "comentario_id": "tt_" + str(c.get("cid")),
+                     "fecha": c.get("createTimeISO"), "texto": c.get("text") or "", "likes": c.get("diggCount") or 0,
+                     "autor": seudonimo(c.get("uniqueId")), "autor_es_santero": False})
+    P = pd.DataFrame(posts).drop_duplicates("post_id")
+    P["fecha"] = pd.to_datetime(P["fecha"], utc=True, errors="coerce")
+    C = pd.DataFrame(coms).drop_duplicates("comentario_id")
+    C["fecha"] = pd.to_datetime(C["fecha"], utc=True, errors="coerce")
+    return P, C

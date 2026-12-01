@@ -45,6 +45,9 @@ SEGMENTOS = {
     "fb_propio": "Su comunidad en Facebook",
     "ig_terceros": "Público de ACTC y APAT (Instagram)",
     "x": "Conversación pública en X",
+    "ig_medios": "Instagram de medios (Carburando, Campeones…)",
+    "youtube": "YouTube (videos de medios)",
+    "tiktok": "TikTok (videos de terceros)",
 }
 MOTIVO_TXT = {
     "talento_manejo": "Talento y manejo", "aliento_apoyo": "Aliento y apoyo",
@@ -62,6 +65,10 @@ MOTIVO_TXT = {
 
 
 def segmento(r):
+    if r["plataforma"] in ("youtube", "tiktok"):
+        return r["plataforma"]
+    if r.get("fuente") == "medios":
+        return "ig_medios"
     if r["plataforma"] == "x":
         return "x"
     if r["origen"] == "tercero":
@@ -168,9 +175,9 @@ def tabla_motivos(it):
     return pd.DataFrame(filas).sort_values(["sentimiento", "n"], ascending=[False, False])
 
 
-def kappa():
+def kappa(nombre="fiabilidad"):
     """Acuerdo entre la codificacion principal y la doble codificacion ciega."""
-    f = BASE / "lotes" / "fiabilidad.labels.jsonl"
+    f = BASE / "lotes" / f"{nombre}.labels.jsonl"
     if not f.exists():
         return {}
     b = {}
@@ -412,9 +419,10 @@ def logit_cluster(it):
     out["or_anual_lo"], out["or_anual_hi"] = round(float(lo), 2), round(float(hi), 2)
     out["p_tendencia_comunidad"] = float(m.pvalues["t"])
     # diferencias entre segmentos (referencia: su comunidad en Instagram)
-    dummies = pd.get_dummies(v["seg"], drop_first=False)[["fb_propio", "ig_terceros", "x"]].astype(float)
+    otros = [s for s in SEGMENTOS if s != "ig_propio" and s in set(v["seg"])]
+    dummies = pd.get_dummies(v["seg"], drop_first=False)[otros].astype(float)
     m2 = sm.Logit(v["y"], sm.add_constant(dummies)).fit(disp=0, cov_type="cluster", cov_kwds={"groups": v["cl"]})
-    for c in ("fb_propio", "ig_terceros", "x"):
+    for c in otros:
         out[f"or_neg_{c}_vs_ig"] = round(float(np.exp(m2.params[c])), 2)
         out[f"p_{c}_vs_ig"] = float(m2.pvalues[c])
     return out
@@ -433,3 +441,32 @@ def mensual_robusto(it, min_posts=3):
                       "pos_hi": hp, "pct_neg": mn, "neg_lo": ln, "neg_hi": hn, "neto": r1(mp - mn),
                       "suficiente": len(d) >= min_posts})
     return pd.DataFrame(filas)
+
+
+def sesgo_visibilidad(it, desde_hoy="2026-11-29"):
+    """Por que una revision manual percibe mas negatividad que la medicion completa."""
+    v = it[it["valido"]].copy()
+    v["likes"] = pd.to_numeric(v["likes"], errors="coerce").fillna(0)
+    v["largo"] = v["texto"].str.len()
+    p = v[v["seg"].isin(["ig_propio", "fb_propio"])]
+    pos, neg = p[p["s"] == "pos"], p[p["s"] == "neg"]
+    out = {
+        "largo_neg": int(neg["largo"].median()), "largo_pos": int(pos["largo"].median()),
+        "pct_pos_cortos": r1(100 * (pos["largo"] <= 25).mean()), "pct_neg_cortos": r1(100 * (neg["largo"] <= 25).mean()),
+        "p_largo": float(stats.mannwhitneyu(neg["largo"], pos["largo"], alternative="greater").pvalue),
+        "likes_neg": round(float(neg["likes"].mean()), 2), "likes_pos": round(float(pos["likes"].mean()), 2),
+        "pct_like_neg": r1(100 * (neg["likes"] > 0).mean()), "pct_like_pos": r1(100 * (pos["likes"] > 0).mean()),
+        "p_likes": float(stats.mannwhitneyu(neg["likes"], pos["likes"], alternative="greater").pvalue),
+    }
+    out["ratio_likes"] = round(out["likes_neg"] / out["likes_pos"], 1)
+    h = p[p["fecha"] >= pd.Timestamp(desde_hoy, tz="UTC")]
+    k = int((h["s"] == "neg").sum())
+    out.update({"hoy_n": len(h), "hoy_neg": r1(100 * k / len(h)), "hoy_pos": r1(100 * (h["s"] == "pos").mean())})
+    out["hoy_lo"], out["hoy_hi"] = wilson(k, len(h))
+    P = nivel_post(it)
+    P = P[P["seg"].isin(["ig_propio", "fb_propio"])]
+    q = P["n"].quantile(0.9)
+    out.update({"top_neg": r1(100 * P[P["n"] >= q]["p_neg"].mean()), "top_posts": int((P["n"] >= q).sum()),
+                "resto_neg": r1(100 * P[P["n"] < q]["p_neg"].mean()), "resto_posts": int((P["n"] < q).sum()),
+                "crudo_neg": r1(100 * (p["s"] == "neg").mean())})
+    return out

@@ -65,13 +65,15 @@ def construir_items():
     tw = N.tweets()
     tw["cuenta_post"] = None
     tw["post_id"] = None
-    items = pd.concat([ci, cf, tw], ignore_index=True)
+    pe, ce = N.externos()
+    ce = ce.drop(columns=["seg"])
+    items = pd.concat([ci, cf, tw, ce], ignore_index=True)
     items = items[~items["autor_es_santero"].fillna(False).astype(bool)]
     # periodo de analisis 2025-2026: fecha del comentario y, si aplica, del post
     items = N.filtrar_periodo(items)
     items = items[items["post_fecha"].isna() | (pd.to_datetime(items["post_fecha"], utc=True) >= N.PERIODO[0])]
     items["texto"] = items["texto"].fillna("").astype(str)
-    posts = N.filtrar_periodo(pd.concat([pi, pf], ignore_index=True))
+    posts = N.filtrar_periodo(pd.concat([pi, pf, pe], ignore_index=True))
     return items, posts
 
 
@@ -117,6 +119,37 @@ def preparar_lotes(tam=650):
     return lotes
 
 
+def preparar_lotes_ext(tam=560):
+    """Solo los textos nuevos (publico externo ampliado) que no tienen etiqueta todavia."""
+    items, posts = construir_items()
+    reglas = items["texto"].map(regla)
+    items["s"] = reglas.map(lambda r: r[0] if r else None)
+    items["m"] = reglas.map(lambda r: r[1] if r else None)
+    items["metodo"] = reglas.map(lambda r: "regla" if r else "llm")
+    items.to_pickle(DATOS / "items_base.pkl")
+    previos = set(pd.read_csv(DATOS / "representantes.csv", dtype=str)["comentario_id"])
+    pend = items[(items["metodo"] == "llm") & ~items["comentario_id"].astype(str).isin(previos)].copy()
+    capt = posts.set_index("post_id")["texto"].fillna("").to_dict()
+    pend["ctx"] = pend.apply(lambda r: f'{r["plataforma"]} @{r["cuenta_post"]} {str(r["post_fecha"])[:10]}: ' +
+                             re.sub(r"\s+", " ", capt.get(r["post_id"], ""))[:160], axis=1)
+    pend = pend.sort_values(["ctx", "fecha"])
+    pend["rep"] = pend["comentario_id"]
+    pend[["comentario_id", "rep"]].to_csv(DATOS / "representantes.csv", mode="a", header=False, index=False)
+    lotes = []
+    for i in range(0, len(pend), tam):
+        trozo = pend.iloc[i:i + tam]
+        lineas, prev = [], None
+        for _, r in trozo.iterrows():
+            if r["ctx"] != prev:
+                lineas.append(f"\n## CONTEXTO: {r['ctx']}")
+                prev = r["ctx"]
+            lineas.append(f"{r['comentario_id']}\t" + re.sub(r"\s+", " ", r["texto"])[:400])
+        f = LOTES / f"lote_ext_{len(lotes):02d}.txt"
+        f.write_text("\n".join(lineas).strip() + "\n", encoding="utf-8")
+        lotes.append(f)
+    print(f"nuevos para llm={len(pend)} lotes={len(lotes)} (regla={int(((items['metodo']=='regla') & ~items['comentario_id'].astype(str).isin(previos)).sum())})")
+
+
 def unir_etiquetas():
     items = pd.read_pickle(DATOS / "items_base.pkl")
     etiquetas = {}
@@ -147,4 +180,4 @@ def unir_etiquetas():
 
 
 if __name__ == "__main__":
-    {"preparar": preparar_lotes, "unir": unir_etiquetas}[sys.argv[1]]()
+    {"preparar": preparar_lotes, "preparar_ext": preparar_lotes_ext, "unir": unir_etiquetas}[sys.argv[1]]()

@@ -192,6 +192,7 @@ svg text{paint-order:stroke;stroke-linejoin:round}
 .verdict .lab{display:block;color:var(--yel);font-family:"Barlow Condensed";font-weight:700;font-size:22px;margin-bottom:6px}
 
 /* metodo */
+.grid-3.metodo{grid-template-columns:repeat(4,minmax(0,1fr))}
 .metodo .m{border-top:3px solid var(--ink);padding-top:12px}
 .metodo .m .v{font-family:"Barlow Condensed";font-size:34px;font-weight:700;line-height:1.05}
 .metodo .m p{margin:4px 0 0;font-size:15px;color:var(--mute)}
@@ -205,7 +206,7 @@ svg text{paint-order:stroke;stroke-linejoin:round}
 .tip b{font-family:"Barlow Condensed";font-size:17px}
 .tip .r{display:flex;justify-content:space-between;gap:16px}
 
-@media (max-width:900px){.hero-grid{grid-template-columns:1fr;align-items:start}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-3{grid-template-columns:1fr}.quotes,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.grid-3.metodo{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-grid{grid-template-columns:1fr;align-items:start}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-3{grid-template-columns:1fr}.quotes,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.grid-2,.plat{grid-template-columns:1fr}.nav-links{gap:14px}.brand{font-size:17px}}
 @media (max-width:600px){
   .quotes,.cards,.mini-kpis{grid-template-columns:1fr}
@@ -222,3 +223,19 @@ svg text{paint-order:stroke;stroke-linejoin:round}
   .brand-t{display:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+/* visibilidad */
+.dark .panel.vis-panel{background:var(--asf2);border-color:#2a2f35}
+.dark .note{color:var(--asf-mute)}
+.vis-bars .hb{grid-template-columns:minmax(150px,230px) 1fr 62px;color:#e6e9ec}
+.vis-bars .tr{background:#23272c;height:28px}
+.vis-bars .tr i{background:#ff3b4e}
+.vis-bars .hb.me .tr i{background:#22c47a}
+.vis-bars .hb.me .lab{color:#fff}
+.vis-bars .val{font-family:"Barlow Condensed";font-size:22px;font-weight:700}
+.vis-bars .ci{background:#fff}
+.vis-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.vis-stats .mini{border-color:#2a2f35;background:var(--asf2)}
+.vis-stats .mini .v{color:#fff}
+.vis-stats .mini .l{color:var(--asf-mute)}
+@media (max-width:600px){.vis-bars .hb{grid-template-columns:minmax(110px,150px) 1fr 52px}.vis-stats{grid-template-columns:1fr}}
