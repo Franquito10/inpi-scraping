@@ -452,6 +452,11 @@ class Bot:
                 generar_dashboard(self.cfg, self.db, resumidor=self.resumidor)
             except Exception as e:
                 log.error("Dashboard: %s", e)
+            try:
+                from .publicar import publicar
+                publicar(self.cfg, self.db, resumidor=self.resumidor)
+            except Exception as e:
+                log.error("Publicar web: %s", e)
         except Exception as e:
             log.exception("Ciclo de scraping fallo")
             self.difundir(f"⚠️ Falló el scraping: {esc(e)}")

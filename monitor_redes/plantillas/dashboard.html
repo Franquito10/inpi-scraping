@@ -211,6 +211,11 @@ table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--grid); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla { overflow-x: auto; }
+#candado { position: fixed; inset: 0; z-index: 100; background: var(--page); display: grid; place-items: center; padding: 16px; }
+#candado[hidden] { display: none; }
+#candado form { width: min(360px, 100%); text-align: center; }
+#candado input { width: 100%; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--ring); border-radius: 9px; padding: 10px 12px; margin-bottom: 10px; }
+#candado button { width: 100%; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 9px; padding: 10px; cursor: pointer; }
 footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px 0 30px; }
 </style>
 </head>
@@ -319,13 +324,23 @@ footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px
 </main>
 <footer id="pie"></footer>
 
+<div id="candado" hidden>
+  <form id="candado-form" class="card">
+    <div style="font-size:30px">🔒</div>
+    <h2 style="margin:6px 0 4px">Acceso privado</h2>
+    <p class="sub" style="margin:0 0 14px">Ingresá la clave para ver el tablero.</p>
+    <input id="candado-clave" type="password" autocomplete="current-password" placeholder="Clave" aria-label="Clave">
+    <button type="submit">Entrar</button>
+    <div id="candado-err" class="sub" style="min-height:18px;margin-top:8px"></div>
+  </form>
+</div>
 <dialog id="modal"><div class="modal" id="modal-body"></div></dialog>
 <div id="tip" role="tooltip"></div>
 
-<script id="datos" type="application/json">{{ datos|tojson }}</script>
-<script>
-(() => {
-const D = JSON.parse(document.getElementById('datos').textContent);
+{% if cifrado %}<script id="cifrado" type="application/json">{{ cifrado|tojson }}</script>
+{% else %}<script id="datos" type="application/json">{{ datos|tojson }}</script>
+{% endif %}<script>
+function iniciar(D) {
 const REDES = ['facebook', 'x', 'instagram', 'tiktok'];
 const ICO = {facebook: 'f', x: '𝕏', instagram: '◎', tiktok: '♪'};
 const NR = D.redes, ZONA = D.zona;
@@ -725,6 +740,40 @@ $('pie').textContent = `Generado ${D.generado} · ${D.personas.length} personas 
 const errores = c ? JSON.parse(c.errores || '[]') : [];
 if (errores.length) $('avisos').append(el('div', {class: 'aviso'}, el('b', {}, 'Errores en la última actualización: '), errores.join(' · ')));
 render();
+}
+
+// ------------------------------------------------------------------ arranque (con o sin cifrado)
+(async () => {
+  const plano = document.getElementById('datos');
+  if (plano) return iniciar(JSON.parse(plano.textContent));
+  const C = JSON.parse(document.getElementById('cifrado').textContent);
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function abrir(clave) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(C.salt), iterations: C.iter, hash: 'SHA-256'},
+      base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    const zip = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(C.iv)}, key, b64(C.datos));
+    const txt = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return JSON.parse(txt);
+  }
+  const lock = document.getElementById('candado'), form = document.getElementById('candado-form'), err = document.getElementById('candado-err');
+  async function probar(clave, guardar) {
+    try {
+      const D = await abrir(clave);
+      if (guardar) { try { localStorage.setItem('mr-clave', clave); } catch (e) {} }
+      lock.hidden = true; document.body.classList.remove('bloqueado'); iniciar(D); return true;
+    } catch (e) { return false; }
+  }
+  const hash = new URLSearchParams(location.hash.slice(1)).get('k');
+  if (hash) history.replaceState(null, '', location.pathname + location.search);   // no dejar la clave en la barra
+  let guardada = null; try { guardada = localStorage.getItem('mr-clave'); } catch (e) {}
+  if (hash && await probar(hash, true)) return;
+  if (guardada && await probar(guardada, false)) return;
+  lock.hidden = false; document.getElementById('candado-clave').focus();
+  form.onsubmit = async e => {
+    e.preventDefault(); err.textContent = 'Abriendo…';
+    if (!await probar(document.getElementById('candado-clave').value.trim(), true)) err.textContent = 'Clave incorrecta.';
+  };
 })();
 </script>
 </body>

@@ -35,3 +35,9 @@ bot:
   horarios_scraping: ["09:00", "13:00", "17:00", "20:30"]   # hora de Tucuman; cada corrida paga solo lo nuevo
   resumen_diario_hora: "21:00"
   max_publicaciones_por_aviso: 15
+
+web:
+  # Version web cifrada (python -m monitor_redes publicar). Necesita DASHBOARD_CLAVE en .env;
+  # con VERCEL_TOKEN en .env se republica sola despues de cada revision.
+  proyecto_vercel: "monitor-redes-tucuman"
+  equipo_vercel: "team_VNjP5Ozf8JAR3MfUL4v5OgiC"

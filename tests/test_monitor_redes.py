@@ -4,6 +4,7 @@ Correr:  python -m pytest tests/test_monitor_redes.py -q
 """
 
 import copy
+from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
 import pytest
@@ -299,3 +300,16 @@ def test_tope_propio_con_cuenta_compartida(cfg, db):
 def test_retweet_no_suma_metricas_ajenas():
     rt = norm_x(dict(TW, isRetweet=True, likeCount=90000, viewCount=10**6, text="RT @JMilei: algo"))
     assert rt["tipo"] == "retweet" and rt["likes"] == 0 and rt["vistas"] == 0
+
+
+def test_cifrado_web_ida_y_vuelta(cfg, db):
+    from monitor_redes.publicar import cifrar, descifrar, generar_web
+    datos = {"a": "Soledad", "n": [1, 2, 3]}
+    paq = cifrar(datos, "una-clave-larga-123")
+    assert descifrar(paq, "una-clave-larga-123") == datos
+    with pytest.raises(Exception):
+        descifrar(paq, "otra-clave-larga-123")
+    recolectar(cfg, db, backend=scrapers.DemoBackend(semilla=1))
+    carpeta = generar_web(cfg, db, "una-clave-larga-123", salida=Path(cfg["rutas"]["db"]).parent / "web")
+    html = (carpeta / "index.html").read_text(encoding="utf-8")
+    assert "Ana Prueba" not in html and '"iter"' in html      # ningun dato en claro
