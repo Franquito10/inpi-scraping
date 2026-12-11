@@ -1,0 +1,68 @@
+{
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true,
+    "chrome-devtools-mcp@claude-plugins-official": true,
+    "hyperframes@claude-plugins-official": true,
+    "modern-web-guidance@claude-plugins-official": true,
+    "runway-api@claude-plugins-official": true,
+    "superdesign@claude-plugins-official": true,
+    "gsap-skills@gsap-skills": true,
+    "impeccable@impeccable": true,
+    "taste-skill@taste-skill": true,
+    "webgpu-threejs-tsl@webgpu-threejs-tsl": true,
+    "shader-skills@shader-skills": true,
+    "webgl-animation-skills@webgl-animation-skills": true,
+    "cinematic-scroll@mustbesimo": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    },
+    "gsap-skills": {
+      "source": {
+        "source": "github",
+        "repo": "greensock/gsap-skills"
+      }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
+    },
+    "taste-skill": {
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/taste-skill"
+      }
+    },
+    "webgpu-threejs-tsl": {
+      "source": {
+        "source": "github",
+        "repo": "dgreenheck/webgpu-claude-skill"
+      }
+    },
+    "shader-skills": {
+      "source": {
+        "source": "github",
+        "repo": "gokayfem/shader-skills"
+      }
+    },
+    "webgl-animation-skills": {
+      "source": {
+        "source": "github",
+        "repo": "iart-ai/webgl-animation-skills"
+      }
+    },
+    "mustbesimo": {
+      "source": {
+        "source": "github",
+        "repo": "MustBeSimo/cinematic-scroll-skill"
+      }
+    }
+  }
+}
